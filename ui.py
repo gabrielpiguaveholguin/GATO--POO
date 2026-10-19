@@ -6,7 +6,7 @@ from modelos import (
 
 
 class VentanaLogin:
-    # Inyección de dependencias: recibe auth y al_entrar desde fuera
+    # Inyección de dependencias
     def __init__(self, root, auth, al_entrar):
         self.root = root
         self.auth = auth
@@ -40,8 +40,7 @@ class VentanaLogin:
 
     # Método de instancia
     def _entrar(self):
-        # Polimorfismo con interfaces: aquí NO sabemos si auth es Login o LoginHash
-        # Solo sabemos que cumple el contrato Autenticable y tiene .validar()
+        # Polimorfismo con interfaces
         if self.auth.validar(self.u.get(), self.c.get()):
             self.root.destroy()
             self.al_entrar()
@@ -52,11 +51,11 @@ class VentanaLogin:
 
 
 class App:
-    # Inyección de dependencias: recibe repo desde fuera
+    # Inyección de dependencias
     def __init__(self, root, repo):
         self.root = root
         self.repo = repo
-        # Polimorfismo con interfaces: NO sabemos si repo es Archivo o ArchivoMemoria
+        # Polimorfismo con interfaces
         self.datos = repo.cargar() or {'estudiantes': [], 'docentes': [], 'cursos': []}
 
         root.title('GATO — Gestión Académica de Tiempos y Organización')
@@ -106,7 +105,7 @@ class App:
         i = e_ident.get().strip()
         x = e_extra.get().strip()
 
-        # Método estático: se invoca desde la CLASE, no desde una instancia
+        # Método estático
         if not n or not x or not Persona.ident_valida(i):
             messagebox.showwarning('Datos', 'Completa todos los campos (identificación ≥ 3).')
             return
@@ -184,22 +183,13 @@ class App:
     def _refrescar(self):
         self.lista.delete(0, 'end')
 
-        # -----------------------------------------------------
-        # POLIMORFISMO CON CLASES ABSTRACTAS
-        # Reconstruimos cada Persona según su tipo real
-        # y las metemos en una MISMA lista de tipo Persona.
-        # Al iterar y llamar .describir(), cada objeto responde
-        # según SU clase concreta (Estudiante o Docente),
-        # aunque el bucle solo "ve" Persona.
-        # -----------------------------------------------------
         personas = []
         for e in self.datos['estudiantes']:
             personas.append(Estudiante(e['nombre'], e['identificacion'], e['carrera']))
         for d in self.datos['docentes']:
             personas.append(Docente(d['nombre'], d['identificacion'], d['materia']))
 
-        # Aquí está el polimorfismo: 'p' se declara como Persona,
-        # pero .describir() ejecuta la versión de Estudiante o Docente.
+        # Aquí está el polimorfismo:
         for p in personas:
             self.lista.insert('end', p.describir())
 
