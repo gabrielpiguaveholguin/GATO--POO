@@ -4,11 +4,7 @@ import json
 from pathlib import Path
 
 
-# =========================================================
-# INTERFACES (contratos que otras clases deben cumplir)
-# =========================================================
-
-# Interfaz Guardable: cualquier forma de guardar/cargar datos
+# Interfaz Guardable
 class Guardable(ABC):
     @abstractmethod
     def guardar(self, datos): ...
@@ -16,15 +12,12 @@ class Guardable(ABC):
     def cargar(self): ...
 
 
-# Interfaz Autenticable: cualquier forma de validar credenciales
+# Interfaz Autenticable
 class Autenticable(ABC):
     @abstractmethod
     def validar(self, usuario, clave): ...
 
 
-# =========================================================
-# IMPLEMENTACIÓN 1 DE Guardable: guarda en archivo JSON
-# =========================================================
 class Archivo(Guardable):
     def __init__(self, ruta):
         self.ruta = Path(ruta)
@@ -42,9 +35,6 @@ class Archivo(Guardable):
             return json.load(f)
 
 
-# =========================================================
-# IMPLEMENTACIÓN 2 DE Guardable: guarda solo en memoria (se pierde al cerrar)
-# =========================================================
 class ArchivoMemoria(Guardable):
     def __init__(self):
         self._memoria = {}
@@ -58,9 +48,6 @@ class ArchivoMemoria(Guardable):
         return dict(self._memoria)
 
 
-# =========================================================
-# IMPLEMENTACIÓN 1 DE Autenticable: usuario/clave en texto plano
-# =========================================================
 class Login(Autenticable):
     def __init__(self, usuario='admin', clave='admin123'):
         self.usuario = usuario
@@ -71,9 +58,6 @@ class Login(Autenticable):
         return usuario.strip() == self.usuario and clave == self.clave
 
 
-# =========================================================
-# IMPLEMENTACIÓN 2 DE Autenticable: guarda la clave con hash SHA-256
-# =========================================================
 class LoginHash(Autenticable):
     def __init__(self, usuario='admin', clave='admin123'):
         self.usuario = usuario
@@ -85,9 +69,6 @@ class LoginHash(Autenticable):
                 and hashlib.sha256(clave.encode()).hexdigest() == self.hash_clave)
 
 
-# =========================================================
-# CLASE ABSTRACTA: Persona (no se puede instanciar sola)
-# =========================================================
 class Persona(ABC):
     contador = 0
 
@@ -97,12 +78,12 @@ class Persona(ABC):
         Persona.contador += 1
         self.id = f"p{Persona.contador}"
 
-    # Método estático: valida un texto, no necesita instancia
+    # Método estático
     @staticmethod
     def ident_valida(ident):
         return len(ident) >= 3
 
-    # Método abstracto: cada subclase DEBE implementar describir
+    # Método abstracto
     @abstractmethod
     def describir(self): ...
 
@@ -111,24 +92,24 @@ class Persona(ABC):
         return type(self).__name__
 
 
-# Herencia: Estudiante hereda de Persona
+# Herencia
 class Estudiante(Persona):
     def __init__(self, nombre, identificacion, carrera):
         super().__init__(nombre, identificacion)
         self.carrera = carrera
 
-    # Polimorfismo con clases abstractas: misma firma, comportamiento distinto
+    # Polimorfismo con clases abstractas
     def describir(self):
         return f"Estudiante {self.nombre} — {self.carrera}"
 
 
-# Herencia: Docente hereda de Persona
+# Herencia
 class Docente(Persona):
     def __init__(self, nombre, identificacion, materia):
         super().__init__(nombre, identificacion)
         self.materia = materia
 
-    # Polimorfismo con clases abstractas: misma firma, comportamiento distinto
+    # Polimorfismo con clases abstractas
     def describir(self):
         return f"Docente {self.nombre} — {self.materia}"
 

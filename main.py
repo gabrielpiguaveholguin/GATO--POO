@@ -7,13 +7,7 @@ from ui import VentanaLogin, App
 
 
 def elegir_implementaciones():
-    # ---------------------------------------------------------
-    # INYECCIÓN DE DEPENDENCIAS
-    # Aquí se DECIDE qué implementación concreta usar, y luego
-    # se INYECTA en VentanaLogin y App. Si mañana agregamos
-    # LoginLDAP o ArchivoSQL, solo cambiamos este selector;
-    # ni VentanaLogin ni App se tocan.
-    # ---------------------------------------------------------
+
     eleccion_auth = simpledialog.askstring(
         'Autenticación',
         'Elige método de autenticación:\n'
@@ -38,7 +32,7 @@ def elegir_implementaciones():
 
 
 def main():
-    # Inyección de dependencias: se eligen UNA sola vez y se pasan a las clases
+    # Inyección de dependencias
     auth, repo = elegir_implementaciones()
     if auth is None or repo is None:
         return
@@ -47,11 +41,11 @@ def main():
 
     def abrir():
         otra = tk.Tk()
-        # Inyección de dependencias: App no crea su repo, se lo damos hecho
+        # Inyección de dependencias
         App(otra, repo)
         otra.mainloop()
 
-    # Inyección de dependencias: VentanaLogin no crea su auth, se lo damos hecho
+    # Inyección de dependencias
     VentanaLogin(root, auth, abrir)
     root.mainloop()
 
