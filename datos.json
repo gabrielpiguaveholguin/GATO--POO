@@ -1,0 +1,23 @@
+{
+  "estudiantes": [
+    {
+      "nombre": "Gabriel",
+      "identificacion": "31233123123",
+      "carrera": "Software"
+    }
+  ],
+  "docentes": [
+    {
+      "nombre": "Juanito",
+      "identificacion": "1231231231",
+      "materia": "POO"
+    }
+  ],
+  "cursos": [
+    {
+      "nombre": "CD",
+      "nivel": "1er nivel",
+      "paralelo": "A"
+    }
+  ]
+}
