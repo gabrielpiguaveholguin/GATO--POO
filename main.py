@@ -285,14 +285,14 @@ class LoginGatoApp(tk.Tk):
 
 def main():
     auth = Login()
-    repo = Archivo("datos.json")
+    repo = RepositorioJSON("data")
 
     def abrir_sistema():
         root_app = tk.Tk()
         App(root_app, repo)
         root_app.mainloop()
 
-    app = LoginGatoApp(auth=auth, repo=repo, on_success=abrir_sistema)
+    app = LoginGatoApp(auth=auth, on_success=abrir_sistema)
     app.mainloop()
 
 
