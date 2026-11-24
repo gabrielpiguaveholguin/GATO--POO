@@ -15,7 +15,7 @@
   ],
   "cursos": [
     {
-      "nombre": "CD",
+      "codigo": "CD",
       "nivel": "1er nivel",
       "paralelo": "A"
     }
