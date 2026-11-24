@@ -1,7 +1,5 @@
 from abc import ABC, abstractmethod
 import hashlib
-import json
-from pathlib import Path
 
 
 # Interfaz Guardable
@@ -22,17 +20,40 @@ class Archivo(Guardable):
     def __init__(self, ruta):
         self.ruta = Path(ruta)
 
-    # Método de instancia
     def guardar(self, datos):
-        with self.ruta.open('w', encoding='utf-8') as f:
-            json.dump(datos, f, ensure_ascii=False, indent=2)
+        temporal = self.ruta.with_suffix(self.ruta.suffix + '.tmp')
 
-    # Método de instancia
+        try:
+            self.ruta.parent.mkdir(parents=True, exist_ok=True)
+
+            with temporal.open('w', encoding='utf-8') as f:
+                json.dump(datos, f, ensure_ascii=False, indent=2)
+
+            temporal.replace(self.ruta)
+        except OSError as error:
+
+            if temporal.exists():
+                temporal.unlink()
+
+                raise RuntimeError(f"No se pudo guardar el archivo: {error}") from error
+
     def cargar(self):
         if not self.ruta.exists():
             return {}
-        with self.ruta.open(encoding='utf-8') as f:
-            return json.load(f)
+
+        try:
+            with self.ruta.open(encoding='utf-8') as f:
+                datos = json.load(f)
+
+            if not isinstance(datos, dict):
+                raise RuntimeError("El archivo JSON tiene un formto incorrecto")
+            return datos
+        
+        except json.JSONDecodeError as error:
+            raise RuntimeError(f"El archivo está dañado: {error}") from error
+
+        except OSError as error:
+            raise RuntimeError(f"No se pudieron cargar los datos: {error}") from error
 
 
 class ArchivoMemoria(Guardable):

@@ -1,7 +1,7 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
 from modelos import (
-    Archivo, Login, Estudiante, Docente, Curso, Persona,
+    Estudiante, Docente, Curso, Persona,
 )
 
 

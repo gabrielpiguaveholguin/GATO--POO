@@ -2,7 +2,8 @@ import math
 import tkinter as tk
 from tkinter import messagebox
 
-from modelos import Archivo, ArchivoMemoria, Login, LoginHash
+from modelos import Login
+from repositories.json_repository import RepositorioJSON
 from ui import App
 
 
@@ -96,10 +97,10 @@ class AnimatedCatCanvas(tk.Canvas):
 
 
 class LoginGatoApp(tk.Tk):
-    def __init__(self, auth, repo, on_success):
+    def __init__(self, auth, on_success):
         super().__init__()
+
         self.auth = auth
-        self.repo = repo
         self.on_success = on_success
 
         self.title("GATO - Iniciar Sesión")
