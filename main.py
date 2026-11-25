@@ -2,10 +2,10 @@ import math
 import tkinter as tk
 from tkinter import messagebox
 
-from modelos import Login
 from repositories.json_repository import RepositorioJSON
+from services.autenticacion_service import AutenticacionService
+from services.usuario_service import UsuarioService
 from ui import App
-
 
 class AnimatedCatCanvas(tk.Canvas):
     """Lienzo que dibuja el gatito interactivo de GATO."""
@@ -97,11 +97,13 @@ class AnimatedCatCanvas(tk.Canvas):
 
 
 class LoginGatoApp(tk.Tk):
-    def __init__(self, auth, on_success):
+    def __init__(self, auth, usuarios, on_success):
         super().__init__()
 
         self.auth = auth
+        self.usuarios = usuarios
         self.on_success = on_success
+        self.usuario_actual = None
 
         self.title("GATO - Iniciar Sesión")
         self.resizable(False, False)
@@ -266,35 +268,74 @@ class LoginGatoApp(tk.Tk):
         pwd = self.pass_entry.get()
 
         if not user or not pwd:
-            self.status_label.configure(text="Completa todos los campos.", fg="#f87171")
+            self.status_label.configure(
+                text="Completa todos los campos.",
+                fg="#f87171"
+            )
             return
 
-        if self.auth.validar(user, pwd):
-            self.status_label.configure(text="¡Autenticado con éxito!", fg="#4ade80")
+        usuario_autenticado = self.auth.autenticar(
+            user,
+            pwd,
+            self.usuarios
+        )
+
+        if usuario_autenticado:
+            self.usuario_actual = usuario_autenticado
+
+            self.status_label.configure(
+                text="¡Autenticado con éxito!",
+                fg="#4ade80"
+            )
+
             self.after(300, self._abrir_panel_principal)
+
         else:
-            self.status_label.configure(text="Usuario o contraseña incorrectos.", fg="#f87171")
-            messagebox.showerror("Error", "Usuario o clave incorrectos.", parent=self)
+            self.status_label.configure(
+                text="Usuario o contraseña incorrectos.",
+                fg="#f87171"
+            )
+
+            messagebox.showerror(
+                "Error",
+                "Usuario o clave incorrectos.",
+                parent=self
+            )
+
             self.pass_entry.delete(0, "end")
             self.pass_entry.focus_set()
 
     def _abrir_panel_principal(self):
         self.destroy()
-        self.on_success()
-
+        self.on_success(self.usuario_actual)
 
 def main():
-    auth = Login()
     repo = RepositorioJSON("data")
 
-    def abrir_sistema():
+    usuarios = UsuarioService.cargar_usuarios(repo)
+
+    auth = AutenticacionService
+
+    def abrir_sistema(usuario_actual):
         root_app = tk.Tk()
-        App(root_app, repo)
+
+        App(
+            root_app,
+            repo,
+            usuario_actual
+        )
+
         root_app.mainloop()
 
-    app = LoginGatoApp(auth=auth, on_success=abrir_sistema)
+    app = LoginGatoApp(
+        auth=auth,
+        usuarios=usuarios,
+        on_success=abrir_sistema
+    )
+
     app.mainloop()
 
 
 if __name__ == "__main__":
     main()
+

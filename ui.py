@@ -4,6 +4,7 @@ from copy import deepcopy
 
 from modelos import Docente, Curso, Persona
 from services.validacion_service import ValidacionService
+from services.autenticacion_service import AutenticacionService
 
 
 class VentanaLogin:
@@ -71,13 +72,13 @@ class VentanaLogin:
 
 class App:
 
-    def __init__(self, root, repo):
+    def __init__(self, root, repo, usuario_actual):
 
         self.root = root
         self.repo = repo
+        self.usuario_actual = usuario_actual
 
         self.datos = repo.cargar()
-
         self.registros = []
 
         root.title(
@@ -98,6 +99,15 @@ class App:
             foreground='gray'
         ).pack(anchor='w', padx=14, pady=(0, 6))
 
+        ttk.Label(
+            root,
+            text=(
+                f"Usuario: {usuario_actual['usuario']} "
+                f"| Rol: {usuario_actual['rol'].capitalize()}"
+            ),
+            font=('Segoe UI', 10, 'bold')
+        ).pack(anchor='w', padx=14, pady=(0, 10))
+
         self.tabs = ttk.Notebook(root)
 
         self.tabs.pack(
@@ -107,9 +117,62 @@ class App:
             pady=(0, 10)
         )
 
-        self._tab_docentes()
-        self._tab_cursos()
-        self._tab_listado()
+        if self._tiene_permiso('gestionar_docentes'):
+
+            self._tab_docentes()
+            self._tab_cursos()
+            self._tab_listado()
+
+        elif self._tiene_permiso('consultar_horario'):
+
+            self._vista_docente()
+
+        else:
+
+            messagebox.showerror(
+                'Acceso denegado',
+                'Tu usuario no tiene permisos para acceder al sistema.',
+                parent=root
+            )
+
+            root.destroy()
+
+    def _tiene_permiso(self, permiso):
+
+        return AutenticacionService.tiene_permiso(
+            self.usuario_actual,
+            permiso
+        )
+
+    def _vista_docente(self):
+
+        pestaña = ttk.Frame(self.tabs, padding=25)
+
+        self.tabs.add(
+            pestaña,
+            text='Mi espacio'
+        )
+
+        ttk.Label(
+            pestaña,
+            text='Bienvenido a GATO',
+            font=('Segoe UI', 18, 'bold')
+        ).pack(pady=(20, 10))
+
+        ttk.Label(
+            pestaña,
+            text=(
+                'Has iniciado sesión como docente.\\n\\n'
+                'Desde este espacio podrás consultar tu horario '
+                'personal y las materias que tienes asignadas.\\n\\n'
+                'El módulo de horarios estará disponible '
+                'cuando se implemente esa funcionalidad.'
+            ),
+            justify='center',
+            font=('Segoe UI', 11),
+            wraplength=550
+        ).pack(pady=20)
+
 
 
     def _tab_docentes(self):
