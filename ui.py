@@ -1,221 +1,466 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
-from modelos import (
-    Estudiante, Docente, Curso, Persona,
-)
+from copy import deepcopy
+
+from modelos import Docente, Curso, Persona
+from services.validacion_service import ValidacionService
 
 
 class VentanaLogin:
-    # Inyección de dependencias
+
     def __init__(self, root, auth, al_entrar):
         self.root = root
         self.auth = auth
         self.al_entrar = al_entrar
 
-        root.title('GATO — Iniciar sesión')
+        root.title('GATO - Iniciar sesión')
         root.geometry('360x300')
         root.resizable(False, False)
 
         f = ttk.Frame(root, padding=20)
         f.pack(fill='both', expand=True)
 
-        ttk.Label(f, text='GATO',
-                  font=('Segoe UI', 22, 'bold')).pack(pady=(0, 2))
-        ttk.Label(f, text='Gestión Académica de Tiempos y Organización',
-                  foreground='gray').pack(pady=(0, 16))
+        ttk.Label(
+            f,
+            text='GATO',
+            font=('Segoe UI', 22, 'bold')
+        ).pack(pady=(0, 2))
+
+        ttk.Label(
+            f,
+            text='Gestión Académica de Tiempos y Organización',
+            foreground='gray'
+        ).pack(pady=(0, 16))
 
         ttk.Label(f, text='Usuario:').pack(anchor='w')
+
         self.u = ttk.Entry(f)
         self.u.pack(fill='x', pady=(0, 8))
 
         ttk.Label(f, text='Contraseña:').pack(anchor='w')
+
         self.c = ttk.Entry(f, show='*')
         self.c.pack(fill='x', pady=(0, 12))
 
-        ttk.Button(f, text='Entrar', command=self._entrar).pack(fill='x')
+        ttk.Button(
+            f,
+            text='Entrar',
+            command=self._entrar
+        ).pack(fill='x')
 
         self.u.bind('<Return>', lambda e: self._entrar())
         self.c.bind('<Return>', lambda e: self._entrar())
+
         self.u.focus_set()
 
-    # Método de instancia
     def _entrar(self):
-        # Polimorfismo con interfaces
+
         if self.auth.validar(self.u.get(), self.c.get()):
             self.root.destroy()
             self.al_entrar()
+
         else:
-            messagebox.showerror('Error', 'Usuario o clave incorrectos.')
+            messagebox.showerror(
+                'Error',
+                'Usuario o contraseña incorrectos.'
+            )
+
             self.c.delete(0, 'end')
             self.c.focus_set()
 
 
 class App:
-    # Inyección de dependencias
+
     def __init__(self, root, repo):
+
         self.root = root
         self.repo = repo
-        # Polimorfismo con interfaces
-        self.datos = repo.cargar() or {'estudiantes': [], 'docentes': [], 'cursos': []}
 
-        root.title('GATO — Gestión Académica de Tiempos y Organización')
+        self.datos = repo.cargar()
+
+        self.registros = []
+
+        root.title(
+            'GATO - Gestión Académica de Tiempos y Organización'
+        )
+
         root.geometry('760x540')
 
-        ttk.Label(root, text='GATO',
-                  font=('Segoe UI', 16, 'bold')).pack(anchor='w', padx=14, pady=(10, 0))
-        ttk.Label(root, text='Gestión Académica de Tiempos y Organización',
-                  foreground='gray').pack(anchor='w', padx=14, pady=(0, 6))
+        ttk.Label(
+            root,
+            text='GATO',
+            font=('Segoe UI', 16, 'bold')
+        ).pack(anchor='w', padx=14, pady=(10, 0))
+
+        ttk.Label(
+            root,
+            text='Gestión Académica de Tiempos y Organización',
+            foreground='gray'
+        ).pack(anchor='w', padx=14, pady=(0, 6))
 
         self.tabs = ttk.Notebook(root)
-        self.tabs.pack(fill='both', expand=True, padx=10, pady=(0, 10))
 
-        self._tab_personas('Estudiante')
-        self._tab_personas('Docente')
+        self.tabs.pack(
+            fill='both',
+            expand=True,
+            padx=10,
+            pady=(0, 10)
+        )
+
+        self._tab_docentes()
         self._tab_cursos()
         self._tab_listado()
 
-    # Método de instancia
-    def _tab_personas(self, tipo):
+
+    def _tab_docentes(self):
+
         f = ttk.Frame(self.tabs, padding=10)
-        self.tabs.add(f, text=f'{tipo}s')
 
-        ttk.Label(f, text='Nombre:').grid(row=0, column=0, sticky='w', pady=4)
-        nombre = ttk.Entry(f, width=30)
-        nombre.grid(row=0, column=1, sticky='ew', pady=4)
+        self.tabs.add(f, text='Docentes')
 
-        ttk.Label(f, text='Identificación:').grid(row=1, column=0, sticky='w', pady=4)
-        ident = ttk.Entry(f, width=30)
-        ident.grid(row=1, column=1, sticky='ew', pady=4)
+        ttk.Label(
+            f,
+            text='Nombre:'
+        ).grid(row=0, column=0, sticky='w', pady=4)
 
-        etiqueta = 'Carrera' if tipo == 'Estudiante' else 'Materia'
-        ttk.Label(f, text=f'{etiqueta}:').grid(row=2, column=0, sticky='w', pady=4)
-        extra = ttk.Entry(f, width=30)
-        extra.grid(row=2, column=1, sticky='ew', pady=4)
+        self.d_nombre = ttk.Entry(f, width=30)
 
-        ttk.Button(f, text=f'Registrar {tipo.lower()}',
-                   command=lambda: self._registrar_persona(
-                       tipo, nombre, ident, extra)).grid(
-            row=3, column=0, columnspan=2, sticky='ew', pady=8)
+        self.d_nombre.grid(
+            row=0,
+            column=1,
+            sticky='ew',
+            pady=4
+        )
+
+        ttk.Label(
+            f,
+            text='Identificación:'
+        ).grid(row=1, column=0, sticky='w', pady=4)
+
+        self.d_ident = ttk.Entry(f, width=30)
+
+        self.d_ident.grid(
+            row=1,
+            column=1,
+            sticky='ew',
+            pady=4
+        )
+
+        ttk.Label(
+            f,
+            text='Materia:'
+        ).grid(row=2, column=0, sticky='w', pady=4)
+
+        self.d_materia = ttk.Entry(f, width=30)
+
+        self.d_materia.grid(
+            row=2,
+            column=1,
+            sticky='ew',
+            pady=4
+        )
+
+        ttk.Button(
+            f,
+            text='Registrar docente',
+            command=self._registrar_docente
+        ).grid(
+            row=3,
+            column=0,
+            columnspan=2,
+            sticky='ew',
+            pady=8
+        )
 
         f.columnconfigure(1, weight=1)
 
-    # Método de instancia
-    def _registrar_persona(self, tipo, e_nombre, e_ident, e_extra):
-        n = e_nombre.get().strip()
-        i = e_ident.get().strip()
-        x = e_extra.get().strip()
+    def _registrar_docente(self):
 
-        # Método estático
-        if not n or not x or not Persona.ident_valida(i):
-            messagebox.showwarning('Datos', 'Completa todos los campos (identificación ≥ 3).')
+        nombre = self.d_nombre.get().strip()
+        identificacion = self.d_ident.get().strip()
+        materia = self.d_materia.get().strip()
+
+        if not nombre or not identificacion or not materia:
+
+            messagebox.showwarning(
+                'Datos incompletos',
+                'Debes completar todos los campos.'
+            )
+
             return
 
-        if tipo == 'Estudiante':
-            self.datos['estudiantes'].append(
-                {'nombre': n, 'identificacion': i, 'carrera': x})
-        else:
-            self.datos['docentes'].append(
-                {'nombre': n, 'identificacion': i, 'materia': x})
+        if not Persona.ident_valida(identificacion):
 
-        for e in (e_nombre, e_ident, e_extra):
-            e.delete(0, 'end')
-        self._guardar()
+            messagebox.showwarning(
+                'Identificación inválida',
+                'La identificación debe tener al menos 3 caracteres.'
+            )
 
-    # Método de instancia
+            return
+
+        nuevos_datos = deepcopy(self.datos)
+
+        nuevos_datos['docentes'].append({
+            'nombre': nombre,
+            'identificacion': identificacion,
+            'materia': materia
+        })
+
+        if self._guardar_nuevos_datos(nuevos_datos):
+
+            self.d_nombre.delete(0, 'end')
+            self.d_ident.delete(0, 'end')
+            self.d_materia.delete(0, 'end')
+
+            messagebox.showinfo(
+                'Registro exitoso',
+                'Docente registrado correctamente.'
+            )
+
+
     def _tab_cursos(self):
+
         f = ttk.Frame(self.tabs, padding=10)
+
         self.tabs.add(f, text='Cursos')
 
-        ttk.Label(f, text='Código del curso\n(opcional):',
-                  justify='left').grid(row=0, column=0, sticky='nw', pady=4)
+        ttk.Label(
+            f,
+            text='Código del curso\n(opcional):',
+            justify='left'
+        ).grid(row=0, column=0, sticky='nw', pady=4)
+
         self.c_codigo = ttk.Entry(f, width=30)
-        self.c_codigo.grid(row=0, column=1, sticky='ew', pady=4)
 
-        ttk.Label(f, text='Nivel:').grid(row=1, column=0, sticky='w', pady=4)
-        self.c_nivel = ttk.Combobox(f, values=['1er nivel', '2do nivel', '3er nivel'])
+        self.c_codigo.grid(
+            row=0,
+            column=1,
+            sticky='ew',
+            pady=4
+        )
+
+        ttk.Label(
+            f,
+            text='Nivel:'
+        ).grid(row=1, column=0, sticky='w', pady=4)
+
+        self.c_nivel = ttk.Combobox(
+            f,
+            values=[
+                '1er nivel',
+                '2do nivel',
+                '3er nivel'
+            ],
+            state='readonly'
+        )
+
         self.c_nivel.current(0)
-        self.c_nivel.grid(row=1, column=1, sticky='ew', pady=4)
 
-        ttk.Label(f, text='Paralelo:').grid(row=2, column=0, sticky='w', pady=4)
-        self.c_par = ttk.Combobox(f, values=['A', 'B', 'C'])
+        self.c_nivel.grid(
+            row=1,
+            column=1,
+            sticky='ew',
+            pady=4
+        )
+
+        ttk.Label(
+            f,
+            text='Paralelo:'
+        ).grid(row=2, column=0, sticky='w', pady=4)
+
+        self.c_par = ttk.Combobox(
+            f,
+            values=['A', 'B', 'C'],
+            state='readonly'
+        )
+
         self.c_par.current(0)
-        self.c_par.grid(row=2, column=1, sticky='ew', pady=4)
 
-        ttk.Label(f,
-                  text='Si dejas el código vacío, se generará como "1A", "2B", etc.',
-                  foreground='gray').grid(row=3, column=0, columnspan=2,
-                                          sticky='w', pady=(0, 6))
+        self.c_par.grid(
+            row=2,
+            column=1,
+            sticky='ew',
+            pady=4
+        )
 
-        ttk.Button(f, text='Registrar curso',
-                   command=self._registrar_curso).grid(
-            row=4, column=0, columnspan=2, sticky='ew', pady=8)
+        ttk.Label(
+            f,
+            text='Si dejas el código vacío, se generará automáticamente.',
+            foreground='gray'
+        ).grid(
+            row=3,
+            column=0,
+            columnspan=2,
+            sticky='w',
+            pady=(0, 6)
+        )
+
+        ttk.Button(
+            f,
+            text='Registrar curso',
+            command=self._registrar_curso
+        ).grid(
+            row=4,
+            column=0,
+            columnspan=2,
+            sticky='ew',
+            pady=8
+        )
 
         f.columnconfigure(1, weight=1)
 
-    # Método de instancia
     def _registrar_curso(self):
+
         codigo = self.c_codigo.get().strip()
         nivel = self.c_nivel.get()
         paralelo = self.c_par.get()
 
+        if not nivel or not paralelo:
+
+            messagebox.showwarning(
+                'Datos incompletos',
+                'Debes seleccionar el nivel y el paralelo.'
+            )
+
+            return
+
         curso = Curso(codigo, nivel, paralelo)
-        self.datos['cursos'].append({
+
+        nuevos_datos = deepcopy(self.datos)
+
+        nuevos_datos['cursos'].append({
             'codigo': curso.codigo,
             'nivel': nivel,
-            'paralelo': paralelo,
+            'paralelo': paralelo
         })
-        self.c_codigo.delete(0, 'end')
-        self._guardar()
 
-    # Método de instancia
+        if self._guardar_nuevos_datos(nuevos_datos):
+
+            self.c_codigo.delete(0, 'end')
+
+            messagebox.showinfo(
+                'Registro exitoso',
+                'Curso registrado correctamente.'
+            )
+
+
     def _tab_listado(self):
+
         f = ttk.Frame(self.tabs, padding=10)
+
         self.tabs.add(f, text='Listado')
 
         self.lista = tk.Listbox(f, height=18)
-        self.lista.pack(fill='both', expand=True)
 
-        ttk.Button(f, text='Eliminar seleccionado',
-                   command=self._eliminar).pack(fill='x', pady=(8, 0))
+        self.lista.pack(
+            fill='both',
+            expand=True
+        )
+
+        ttk.Button(
+            f,
+            text='Eliminar seleccionado',
+            command=self._eliminar
+        ).pack(
+            fill='x',
+            pady=(8, 0)
+        )
+
         self._refrescar()
 
-    # Método de instancia
     def _refrescar(self):
+
         self.lista.delete(0, 'end')
 
-        personas = []
-        for e in self.datos['estudiantes']:
-            personas.append(Estudiante(e['nombre'], e['identificacion'], e['carrera']))
-        for d in self.datos['docentes']:
-            personas.append(Docente(d['nombre'], d['identificacion'], d['materia']))
+        self.registros = []
 
-        # Aquí está el polimorfismo:
-        for p in personas:
-            self.lista.insert('end', p.describir())
+        for indice, docente in enumerate(self.datos['docentes']):
 
-        for c in self.datos['cursos']:
-            self.lista.insert('end',
-                Curso(c['codigo'], c['nivel'], c['paralelo']).describir())
+            objeto = Docente(
+                docente['nombre'],
+                docente['identificacion'],
+                docente['materia']
+            )
 
-    # Método de instancia
+            self.lista.insert(
+                'end',
+                objeto.describir()
+            )
+
+            self.registros.append(('docentes', indice))
+
+        for indice, curso in enumerate(self.datos['cursos']):
+
+            objeto = Curso(
+                curso['codigo'],
+                curso['nivel'],
+                curso['paralelo']
+            )
+
+            self.lista.insert(
+                'end',
+                objeto.describir()
+            )
+
+            self.registros.append(('cursos', indice))
+
+
     def _eliminar(self):
-        sel = self.lista.curselection()
-        if not sel:
-            return
-        idx = sel[0]
-        ne = len(self.datos['estudiantes'])
-        nd = len(self.datos['docentes'])
-        if idx < ne:
-            self.datos['estudiantes'].pop(idx)
-        elif idx < ne + nd:
-            self.datos['docentes'].pop(idx - ne)
-        else:
-            self.datos['cursos'].pop(idx - ne - nd)
-        self._guardar()
 
-    # Método de instancia
-    def _guardar(self):
-        # Polimorfismo con interfaces: repo puede ser Archivo o ArchivoMemoria,
-        # App no lo sabe ni le importa; solo llama al contrato .guardar()
-        self.repo.guardar(self.datos)
-        self._refrescar()
+        seleccion = self.lista.curselection()
+
+        if not seleccion:
+
+            messagebox.showwarning(
+                'Selección',
+                'Selecciona un registro para eliminar.'
+            )
+
+            return
+
+        confirmar = messagebox.askyesno(
+            'Confirmar eliminación',
+            '¿Estás seguro de que deseas eliminar este registro?'
+        )
+
+        if not confirmar:
+            return
+
+        posicion = seleccion[0]
+
+        entidad, indice = self.registros[posicion]
+
+        nuevos_datos = deepcopy(self.datos)
+
+        nuevos_datos[entidad].pop(indice)
+
+        if self._guardar_nuevos_datos(nuevos_datos):
+
+            messagebox.showinfo(
+                'Eliminación exitosa',
+                'El registro fue eliminado correctamente.'
+            )
+
+
+    def _guardar_nuevos_datos(self, nuevos_datos):
+
+        try:
+
+            ValidacionService.validar_datos(nuevos_datos)
+
+            self.repo.guardar(nuevos_datos)
+
+            self.datos = nuevos_datos
+
+            self._refrescar()
+
+            return True
+
+        except (ValueError, RuntimeError, OSError) as error:
+
+            messagebox.showerror(
+                'Error al guardar',
+                str(error)
+            )
+
+            return False

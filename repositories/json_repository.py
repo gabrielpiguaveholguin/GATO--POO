@@ -2,33 +2,29 @@ import json
 from pathlib import Path
 
 from repositories.interfaces import RepositorioAcademico
+from services.validacion_service import ValidacionService
 
 
 class RepositorioJSON(RepositorioAcademico):
 
     ARCHIVOS = {
-        'estudiantes': 'estudiantes.json',
-        'docentes': 'docentes.json',
-        'cursos': 'cursos.json',
-        'configuracion': 'configuracion.json'
+        "docentes": "docentes.json",
+        "cursos": "cursos.json",
+        "configuracion": "configuracion.json",
+        "usuarios": "usuarios.json"
     }
 
-
-    def __init__(self, directorio='data', archivo_antiguo='datos.json'):
-
+    def __init__(self, directorio="data", archivo_antiguo="datos.json"):
         self.directorio = Path(directorio)
         self.archivo_antiguo = Path(archivo_antiguo)
 
     def _guardar_archivo(self, ruta, datos):
-
-        temporal = ruta.with_suffix(ruta.suffix + '.tmp')
+        temporal = ruta.with_suffix(ruta.suffix + ".tmp")
 
         try:
-
             ruta.parent.mkdir(parents=True, exist_ok=True)
 
-            with temporal.open('w', encoding='utf-8') as archivo:
-
+            with temporal.open("w", encoding="utf-8") as archivo:
                 json.dump(
                     datos,
                     archivo,
@@ -39,66 +35,87 @@ class RepositorioJSON(RepositorioAcademico):
             temporal.replace(ruta)
 
         except OSError as error:
-
             if temporal.exists():
                 temporal.unlink()
 
-            raise RuntimeError(f'No se pudo guardar {ruta.name}: {error}') from error
+            raise RuntimeError(
+                f"No se pudo guardar {ruta.name}: {error}"
+            ) from error
 
     def _cargar_archivo(self, ruta, valor_inicial):
-
         if not ruta.exists():
             return valor_inicial
 
         try:
-
-            with ruta.open('r', encoding='utf-8') as archivo:
+            with ruta.open("r", encoding="utf-8") as archivo:
                 return json.load(archivo)
 
         except json.JSONDecodeError as error:
-
-            raise RuntimeError(f'El archivo {ruta.name} está dañado.') from error
+            raise RuntimeError(
+                f"El archivo {ruta.name} está dañado."
+            ) from error
 
         except OSError as error:
-
-            raise RuntimeError(f'No se pudo leer {ruta.name}: {error}') from error
+            raise RuntimeError(
+                f"No se pudo leer {ruta.name}: {error}"
+            ) from error
 
     def _migrar_datos_antiguos(self):
-
         if not self.archivo_antiguo.exists():
             return None
 
         try:
-
-            with self.archivo_antiguo.open('r',encoding='utf-8') as archivo:
-
+            with self.archivo_antiguo.open(
+                "r",
+                encoding="utf-8"
+            ) as archivo:
                 datos = json.load(archivo)
 
             if not isinstance(datos, dict):
-                raise RuntimeError('El archivo antiguo tiene un formato incorrecto.')
-            
+                raise RuntimeError(
+                    "El archivo antiguo tiene un formato incorrecto."
+                )
+
             return datos
 
         except json.JSONDecodeError as error:
+            raise RuntimeError(
+                "No se pudieron recuperar los datos antiguos."
+            ) from error
 
-            raise RuntimeError('No se pudieron recuperar los datos antiguos.') from error
+        except OSError as error:
+            raise RuntimeError(
+                f"No se pudo leer el archivo antiguo: {error}"
+            ) from error
+
+    def _preparar_datos(self, datos):
+        if not isinstance(datos, dict):
+            raise ValueError(
+                "Los datos deben tener formato de diccionario."
+            )
+
+        return {
+            "docentes": datos.get("docentes", []),
+            "cursos": datos.get("cursos", []),
+            "configuracion": datos.get("configuracion", {}),
+            "usuarios": datos.get("usuarios", [])
+        }
 
     def guardar(self, datos):
+        datos = self._preparar_datos(datos)
+
+        ValidacionService.validar_datos(datos)
 
         self.directorio.mkdir(parents=True, exist_ok=True)
 
         for entidad, nombre_archivo in self.ARCHIVOS.items():
-
-            valor = datos.get(
-                entidad,
-                {} if entidad == 'configuracion' else [])
+            valor = datos[entidad]
 
             ruta = self.directorio / nombre_archivo
 
             self._guardar_archivo(ruta, valor)
 
     def cargar(self):
-
         self.directorio.mkdir(parents=True, exist_ok=True)
 
         archivos_existentes = [
@@ -107,24 +124,33 @@ class RepositorioJSON(RepositorioAcademico):
         ]
 
         almacenamiento_nuevo = any(
-            ruta.exists() for ruta in archivos_existentes)
+            ruta.exists() for ruta in archivos_existentes
+        )
 
         if not almacenamiento_nuevo:
-
             datos_antiguos = self._migrar_datos_antiguos()
 
             if datos_antiguos is not None:
+                datos_preparados = self._preparar_datos(
+                    datos_antiguos
+                )
 
-                self.guardar(datos_antiguos)
+                self.guardar(datos_preparados)
 
         datos = {}
 
         for entidad, nombre_archivo in self.ARCHIVOS.items():
-
             ruta = self.directorio / nombre_archivo
 
-            valor_inicial = ({} if entidad == 'configuracion' else [])
+            valor_inicial = (
+                {} if entidad == "configuracion" else []
+            )
 
-            datos[entidad] = self._cargar_archivo(ruta,valor_inicial)
+            datos[entidad] = self._cargar_archivo(
+                ruta,
+                valor_inicial
+            )
+
+        ValidacionService.validar_datos(datos)
 
         return datos

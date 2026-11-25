@@ -1,0 +1,20 @@
+# Archivos temporales de Python
+__pycache__/
+*.py[cod]
+
+# Entornos virtuales
+venv/
+.venv/
+
+# Respaldos locales
+respaldo_codigo_etapa1/
+data_respaldo_etapa1/
+datos_respaldo_etapa1.json
+*.bak
+
+# Datos locales y posibles datos personales
+data/*.json
+datos.json
+
+# Archivos temporales
+*.tmp
