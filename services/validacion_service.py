@@ -25,7 +25,8 @@ class ValidacionService:
 
         entidades = [
             "docentes",
-            "cursos"
+            "cursos",
+            "materias"
         ]
 
         for entidad in entidades:
@@ -50,6 +51,8 @@ class ValidacionService:
         ValidacionService._validar_docentes(datos)
 
         ValidacionService._validar_cursos(datos)
+
+        ValidacionService._validar_materias(datos)
 
         return True
 
@@ -152,3 +155,43 @@ class ValidacionService:
                 )
 
             codigos.add(codigo_normalizado)
+
+    @staticmethod
+    def _validar_materias(datos):
+
+        codigos = set()
+
+        for materia in datos["materias"]:
+
+            if not isinstance(materia, dict):
+                raise ValueError(
+                    "Existe un registro de materia incorrecto."
+                )
+
+            codigo = ValidacionService._obtener_texto(
+                materia.get("codigo")
+            )
+
+            nombre = ValidacionService._obtener_texto(
+                materia.get("nombre")
+            )
+
+            if not codigo:
+                raise ValueError(
+                    "El código de la materia no puede estar vacío."
+                )
+
+            if not nombre:
+                raise ValueError(
+                    "El nombre de la materia no puede estar vacío."
+                )
+
+            codigo_normalizado = codigo.casefold()
+
+            if codigo_normalizado in codigos:
+                raise ValueError(
+                    f"El código de materia {codigo} ya existe."
+                )
+
+            codigos.add(codigo_normalizado)
+            

@@ -10,6 +10,8 @@ class RepositorioJSON(RepositorioAcademico):
     ARCHIVOS = {
         "docentes": "docentes.json",
         "cursos": "cursos.json",
+        "materias": "materias.json",
+        "asignaciones": "asignaciones.json",
         "configuracion": "configuracion.json",
         "usuarios": "usuarios.json"
     }
@@ -97,6 +99,8 @@ class RepositorioJSON(RepositorioAcademico):
         return {
             "docentes": datos.get("docentes", []),
             "cursos": datos.get("cursos", []),
+            "materias": datos.get("materias", []),
+            "asignaciones": datos.get("asignaciones", []),
             "configuracion": datos.get("configuracion", {}),
             "usuarios": datos.get("usuarios", [])
         }

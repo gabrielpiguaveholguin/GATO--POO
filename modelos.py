@@ -192,7 +192,7 @@ class Docente(Persona):
         self,
         nombre,
         identificacion,
-        materia
+        materias
     ):
 
         super().__init__(
@@ -200,12 +200,23 @@ class Docente(Persona):
             identificacion
         )
 
-        self.materia = materia
+        if isinstance(materias, str):
+            self.materias = [materias]
+
+        elif materias is None:
+            self.materias = []
+
+        else:
+            self.materias = list(materias)
 
     def describir(self):
 
-        return f"Docente {self.nombre} - {self.materia}"
+        materias_texto = ", ".join(self.materias)
 
+        if not materias_texto:
+            materias_texto = "Sin materias asignadas"
+
+        return f"Docente {self.nombre} - {materias_texto}"
 
 
 class Curso:
@@ -235,3 +246,16 @@ class Curso:
     def tipo(self):
 
         return "Curso"
+
+class Materia:
+
+    def __init__(self, codigo, nombre):
+        self.codigo = codigo
+        self.nombre = nombre
+
+    def describir(self):
+        return f"{self.codigo} - {self.nombre}"
+
+    def tipo(self):
+        return "Materia"
+    

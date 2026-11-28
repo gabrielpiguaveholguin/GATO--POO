@@ -2,7 +2,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 from copy import deepcopy
 
-from modelos import Docente, Curso, Persona
+from modelos import Docente, Curso, Materia, Persona
 from services.validacion_service import ValidacionService
 from services.autenticacion_service import AutenticacionService
 
@@ -121,6 +121,7 @@ class App:
 
             self._tab_docentes()
             self._tab_cursos()
+            self._tab_materias()
             self._tab_listado()
 
         elif self._tiene_permiso('consultar_horario'):
@@ -406,6 +407,87 @@ class App:
                 'Curso registrado correctamente.'
             )
 
+    def _tab_materias(self):
+
+        f = ttk.Frame(self.tabs, padding=10)
+
+        self.tabs.add(f, text='Materias')
+
+        ttk.Label(
+            f,
+            text='Código de la materia:'
+        ).grid(row=0, column=0, sticky='w', pady=4)
+
+        self.m_codigo = ttk.Entry(f, width=30)
+
+        self.m_codigo.grid(
+            row=0,
+            column=1,
+            sticky='ew',
+            pady=4
+        )
+
+        ttk.Label(
+            f,
+            text='Nombre de la materia:'
+        ).grid(row=1, column=0, sticky='w', pady=4)
+
+        self.m_nombre = ttk.Entry(f, width=30)
+
+        self.m_nombre.grid(
+            row=1,
+            column=1,
+            sticky='ew',
+            pady=4
+        )
+
+        ttk.Button(
+            f,
+            text='Registrar materia',
+            command=self._registrar_materia
+        ).grid(
+            row=2,
+            column=0,
+            columnspan=2,
+            sticky='ew',
+            pady=8
+        )
+
+        f.columnconfigure(1, weight=1)
+
+    def _registrar_materia(self):
+
+        codigo = self.m_codigo.get().strip()
+        nombre = self.m_nombre.get().strip()
+
+        if not codigo or not nombre:
+
+            messagebox.showwarning(
+                'Datos incompletos',
+                'Debes completar el código y el nombre de la materia.'
+            )
+
+            return
+
+        materia = Materia(codigo, nombre)
+
+        nuevos_datos = deepcopy(self.datos)
+
+        nuevos_datos['materias'].append({
+            'codigo': materia.codigo,
+            'nombre': materia.nombre
+        })
+
+        if self._guardar_nuevos_datos(nuevos_datos):
+
+            self.m_codigo.delete(0, 'end')
+            self.m_nombre.delete(0, 'end')
+
+            messagebox.showinfo(
+                'Registro exitoso',
+                'Materia registrada correctamente.'
+            )
+
 
     def _tab_listado(self):
 
@@ -439,10 +521,18 @@ class App:
 
         for indice, docente in enumerate(self.datos['docentes']):
 
+            docente_id = docente.get('id')
+
+            codigos_materias = [
+                asignacion['materia_codigo']
+                for asignacion in self.datos['asignaciones']
+                if asignacion['docente_id'] == docente_id
+            ]
+
             objeto = Docente(
                 docente['nombre'],
                 docente['identificacion'],
-                docente['materia']
+                codigos_materias
             )
 
             self.lista.insert(
@@ -467,6 +557,19 @@ class App:
 
             self.registros.append(('cursos', indice))
 
+        for indice, materia in enumerate(self.datos['materias']):
+
+            objeto = Materia(
+                materia['codigo'],
+                materia['nombre']
+            )
+
+            self.lista.insert(
+                'end',
+                objeto.describir()
+            )
+
+            self.registros.append(('materias', indice))
 
     def _eliminar(self):
 
