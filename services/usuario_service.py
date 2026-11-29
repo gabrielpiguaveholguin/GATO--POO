@@ -1,132 +1,199 @@
+from datetime import datetime
+import uuid
+
 from services.autenticacion_service import AutenticacionService
 
-
 class UsuarioService:
-    """
-    Servicio encargado de administrar los usuarios
-    del sistema GATO.
-    """
 
-    @staticmethod
-    def buscar_usuario(usuarios, nombre_usuario):
-        """Busca un usuario por su nombre."""
+    ROLES_PERMITIDOS = {
+        "administrador",
+        "docente"
+    }
+
+    LONGITUD_MINIMA_CLAVE = 6
+
+    def __init__(self, repositorio, autenticacion=None):
+        self.repositorio = repositorio
+        self.autenticacion = (
+            autenticacion
+            if autenticacion is not None
+            else AutenticacionService
+        )
+
+    def _cargar_usuarios(self):
+        usuarios = self.repositorio.cargar_usuarios()
 
         if not isinstance(usuarios, list):
+            raise ValueError(
+                "Los datos de usuarios no son válidos."
+            )
+
+        return usuarios
+
+    def _guardar_usuarios(self, usuarios):
+        self.repositorio.guardar_usuarios(usuarios)
+
+    @staticmethod
+    def _normalizar_usuario(nombre_usuario):
+        if not isinstance(nombre_usuario, str):
+            return ""
+
+        return nombre_usuario.strip().casefold()
+
+    @staticmethod
+    def _validar_clave(clave):
+        if not isinstance(clave, str) or not clave:
+            raise ValueError(
+                "La contraseña es obligatoria."
+            )
+
+        if len(clave) < UsuarioService.LONGITUD_MINIMA_CLAVE:
+            raise ValueError(
+                "La contraseña debe tener al menos 6 caracteres."
+            )
+
+    def registrar_usuario(
+        self,
+        usuario,
+        clave,
+        rol,
+        docente_id=None
+    ):
+        if not isinstance(usuario, str):
+            raise ValueError(
+                "El nombre de usuario no es válido."
+            )
+
+        if not isinstance(rol, str):
+            raise ValueError(
+                "El rol seleccionado no es válido."
+            )
+
+        usuario = usuario.strip()
+        rol = rol.strip().lower()
+
+        if not usuario:
+            raise ValueError(
+                "El nombre de usuario es obligatorio."
+            )
+
+        self._validar_clave(clave)
+
+        if rol not in self.ROLES_PERMITIDOS:
+            raise ValueError(
+                "El rol seleccionado no es válido."
+            )
+
+        if rol == "docente" and docente_id is None:
+            raise ValueError(
+                "Debe asociarse el usuario a un docente."
+            )
+
+        usuarios = self._cargar_usuarios()
+
+        if self.buscar_usuario(usuario):
+            raise ValueError(
+                "El nombre de usuario ya está registrado."
+            )
+
+        usuario_nuevo = {
+            "id": str(uuid.uuid4()),
+            "usuario": usuario,
+            "clave_hash": self.autenticacion.generar_hash(clave),
+            "rol": rol,
+            "docente_id": docente_id,
+            "fecha_registro": datetime.now().isoformat(),
+            "activo": True
+        }
+
+        usuarios.append(usuario_nuevo)
+
+        self._guardar_usuarios(usuarios)
+
+        return usuario_nuevo
+
+    def obtener_usuarios(self):
+        return self._cargar_usuarios()
+
+    def obtener_usuario(self, usuario_id):
+        if not usuario_id:
             return None
 
-        nombre_buscado = str(nombre_usuario).strip().casefold()
+        usuarios = self._cargar_usuarios()
 
         for usuario in usuarios:
-
             if not isinstance(usuario, dict):
                 continue
 
-            nombre_guardado = str(
+            if usuario.get("id") == usuario_id:
+                return usuario
+
+        return None
+
+    def buscar_usuario(self, nombre_usuario):
+        nombre_buscado = self._normalizar_usuario(
+            nombre_usuario
+        )
+
+        if not nombre_buscado:
+            return None
+
+        usuarios = self._cargar_usuarios()
+
+        for usuario in usuarios:
+            if not isinstance(usuario, dict):
+                continue
+
+            nombre_guardado = self._normalizar_usuario(
                 usuario.get("usuario", "")
-            ).strip().casefold()
+            )
 
             if nombre_guardado == nombre_buscado:
                 return usuario
 
         return None
 
-    @staticmethod
-    def registrar_usuario(
-        usuarios,
-        nombre_usuario,
-        clave,
-        rol,
-        docente_id=None
-    ):
-        """Registra un nuevo usuario."""
+    def cambiar_clave(self, nombre_usuario, nueva_clave):
+        self._validar_clave(nueva_clave)
 
-        if not isinstance(usuarios, list):
-            raise ValueError("La lista de usuarios no es válida.")
-
-        nombre_usuario = str(nombre_usuario).strip()
-        rol = str(rol).strip().lower()
-
-        if not nombre_usuario:
-            raise ValueError("El nombre de usuario es obligatorio.")
-
-        if not clave:
-            raise ValueError("La contraseña es obligatoria.")
-
-        if len(clave) < 6:
-            raise ValueError(
-                "La contraseña debe tener al menos 6 caracteres."
-            )
-
-        if rol not in AutenticacionService.ROLES_PERMITIDOS:
-            raise ValueError("El rol seleccionado no es válido.")
-
-        if UsuarioService.buscar_usuario(
-            usuarios,
-            nombre_usuario
-        ):
-            raise ValueError("El nombre de usuario ya existe.")
-
-        if rol == "docente" and docente_id is None:
-            raise ValueError(
-                "Debe asociar el usuario con un docente."
-            )
-
-        nuevo_id = max(
-            [
-                usuario.get("id", 0)
-                for usuario in usuarios
-                if isinstance(usuario, dict)
-                and isinstance(usuario.get("id"), int)
-            ],
-            default=0
-        ) + 1
-
-        nuevo_usuario = {
-            "id": nuevo_id,
-            "usuario": nombre_usuario,
-            "clave_hash": AutenticacionService.generar_hash(clave),
-            "rol": rol,
-            "docente_id": docente_id
-        }
-
-        usuarios.append(nuevo_usuario)
-
-        return nuevo_usuario
-
-    @staticmethod
-    def cambiar_clave(usuarios, nombre_usuario, nueva_clave):
-        """Cambia la contraseña de un usuario."""
-
-        if not nueva_clave or len(nueva_clave) < 6:
-            raise ValueError(
-                "La nueva contraseña debe tener al menos 6 caracteres."
-            )
-
-        usuario = UsuarioService.buscar_usuario(
-            usuarios,
+        nombre_buscado = self._normalizar_usuario(
             nombre_usuario
         )
 
-        if usuario is None:
-            raise ValueError("El usuario no existe.")
+        if not nombre_buscado:
+            raise ValueError(
+                "El nombre de usuario no es válido."
+            )
 
-        usuario["clave_hash"] = (
-            AutenticacionService.generar_hash(nueva_clave)
-        )
+        usuarios = self._cargar_usuarios()
 
-        return True
+        for usuario in usuarios:
+            if not isinstance(usuario, dict):
+                continue
 
-    @staticmethod
-    def listar_usuarios(usuarios):
-        """Devuelve los usuarios sin mostrar sus contraseñas."""
+            nombre_guardado = self._normalizar_usuario(
+                usuario.get("usuario", "")
+            )
 
-        if not isinstance(usuarios, list):
-            return []
+            if nombre_guardado == nombre_buscado:
+                usuario["clave_hash"] = (
+                    self.autenticacion.generar_hash(
+                        nueva_clave
+                    )
+                )
+
+                self._guardar_usuarios(usuarios)
+
+                return True
+
+        raise ValueError("El usuario no existe.")
+
+    def listar_usuarios(self):
+        usuarios = self._cargar_usuarios()
 
         listado = []
 
         for usuario in usuarios:
-
             if not isinstance(usuario, dict):
                 continue
 
@@ -134,22 +201,51 @@ class UsuarioService:
                 "id": usuario.get("id"),
                 "usuario": usuario.get("usuario"),
                 "rol": usuario.get("rol"),
-                "docente_id": usuario.get("docente_id")
+                "docente_id": usuario.get("docente_id"),
+                "fecha_registro": usuario.get("fecha_registro"),
+                "activo": usuario.get("activo", True)
             })
 
         return listado
 
-    @staticmethod
-    def guardar_usuarios(repo, usuarios):
-        """Guarda los usuarios en el repositorio."""
+    def cambiar_estado(self, usuario_id, activo):
+        if not isinstance(activo, bool):
+            raise ValueError(
+                "El estado debe ser verdadero o falso."
+            )
 
-        datos = repo.cargar()
-        datos["usuarios"] = usuarios
-        repo.guardar(datos)
+        usuarios = self._cargar_usuarios()
 
-    @staticmethod
-    def cargar_usuarios(repo):
-        """Recupera los usuarios almacenados."""
+        for usuario in usuarios:
+            if not isinstance(usuario, dict):
+                continue
 
-        datos = repo.cargar()
-        return datos.get("usuarios", [])
+            if usuario.get("id") == usuario_id:
+                usuario["activo"] = activo
+
+                self._guardar_usuarios(usuarios)
+
+                return usuario
+
+        raise ValueError(
+            "No se encontró el usuario solicitado."
+        )
+
+    def eliminar_usuario(self, usuario_id):
+        usuarios = self._cargar_usuarios()
+
+        usuarios_actualizados = [
+            usuario
+            for usuario in usuarios
+            if not isinstance(usuario, dict)
+            or usuario.get("id") != usuario_id
+        ]
+
+        if len(usuarios_actualizados) == len(usuarios):
+            raise ValueError(
+                "El usuario que deseas eliminar no existe."
+            )
+
+        self._guardar_usuarios(usuarios_actualizados)
+
+        return True
