@@ -259,3 +259,24 @@ class Materia:
     def tipo(self):
         return "Materia"
     
+class Aula:
+    def __init__(self, codigo, nombre, capacidad, tipo):
+        self.codigo = codigo
+        self.nombre = nombre
+        self.capacidad = capacidad
+        self.tipo_aula = tipo
+
+    def describir(self):
+        return (f"Aula {self.codigo} - {self.nombre} | "
+                f"Capacidad: {self.capacidad} | "
+                f"Tipo: {self.tipo_aula}")
+
+    def tipo(self):
+        return "Aula"
+
+    def a_diccionario(self):
+        return {"codigo": self.codigo,
+                "nombre": self.nombre,
+                "capacidad": self.capacidad,
+                "tipo": self.tipo_aula}
+    

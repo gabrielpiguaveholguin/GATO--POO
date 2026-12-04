@@ -5,7 +5,8 @@ from copy import deepcopy
 from modelos import Docente, Curso, Materia, Persona
 from services.validacion_service import ValidacionService
 from services.autenticacion_service import AutenticacionService
-
+from modelos import Aula  
+from services.aula_service import AulaService
 
 class VentanaLogin:
 
@@ -122,6 +123,8 @@ class App:
             self._tab_docentes()
             self._tab_cursos()
             self._tab_materias()
+            if self._tiene_permiso("gestionar_aulas"):
+                self._tab_aulas()
             self._tab_listado()
 
         elif self._tiene_permiso('consultar_horario'):
@@ -487,7 +490,54 @@ class App:
                 'Registro exitoso',
                 'Materia registrada correctamente.'
             )
-
+    def _tab_aulas(self):
+        f = ttk.Frame(self.tabs, padding=15)
+        self.tabs.add(f, text="Aulas")
+        self.aula_codigo_actual = None
+        ttk.Label(f, text="Gestión de aulas",
+                  font=("Segoe UI", 14, "bold")).grid(
+                      row=0, column=0, columnspan=2, pady=10)
+        campos = [("Código:", "a_codigo"),
+                  ("Nombre:", "a_nombre"),
+                  ("Capacidad:", "a_capacidad")]
+        for fila, (texto, atributo) in enumerate(campos, 1):
+            ttk.Label(f, text=texto).grid(
+                row=fila, column=0, sticky="w", pady=5)
+            entrada = ttk.Entry(f)
+            entrada.grid(row=fila, column=1, sticky="ew")
+            setattr(self, atributo, entrada)
+        ttk.Label(f, text="Tipo:").grid(row=4, column=0, sticky="w")
+        self.a_tipo = ttk.Combobox(f, state="readonly",
+                                  values=["Normal", "Laboratorio"])
+        self.a_tipo.grid(row=4, column=1, sticky="ew")
+        self.a_tipo.current(0)
+        botones = ttk.Frame(f)
+        botones.grid(row=5, column=0, columnspan=2, pady=10)
+        for texto, accion in [
+            ("Registrar", self._registrar_aula),
+            ("Actualizar", self._editar_aula),
+            ("Eliminar", self._eliminar_aula),
+            ("Limpiar", self._limpiar_aula)
+        ]:
+            ttk.Button(botones, text=texto, command=accion).pack(
+                side="left", padx=5)
+        columnas = ("codigo", "nombre", "capacidad", "tipo")
+        self.tabla_aulas = ttk.Treeview(
+            f, columns=columnas, show="headings",
+            selectmode="browse", height=7)
+        for col, titulo, ancho in zip(
+            columnas, ("Código", "Nombre", "Capacidad", "Tipo"),
+            (100, 220, 90, 120)
+        ):
+            self.tabla_aulas.heading(col, text=titulo)
+            self.tabla_aulas.column(col, width=ancho)
+        self.tabla_aulas.grid(row=6, column=0, columnspan=2,
+                              sticky="nsew")
+        self.tabla_aulas.bind("<<TreeviewSelect>>",
+                              self._seleccionar_aula)
+        f.columnconfigure(1, weight=1)
+        f.rowconfigure(6, weight=1)
+        self._refrescar_aulas()
 
     def _tab_listado(self):
 
@@ -570,6 +620,13 @@ class App:
             )
 
             self.registros.append(('materias', indice))
+            
+        if self._tiene_permiso("gestionar_aulas"):
+            for indice, aula in enumerate(self.datos["aulas"]):
+                objeto = Aula(aula["codigo"], aula["nombre"],
+                              aula["capacidad"], aula["tipo"])
+                self.lista.insert("end", objeto.describir())
+                self.registros.append(("aulas", indice))
 
     def _eliminar(self):
 
@@ -619,7 +676,9 @@ class App:
             self.datos = nuevos_datos
 
             self._refrescar()
-
+            if hasattr(self, "tabla_aulas"):
+                self._refrescar_aulas()
+                self._limpiar_aula()
             return True
 
         except (ValueError, RuntimeError, OSError) as error:
@@ -630,3 +689,87 @@ class App:
             )
 
             return False
+        
+    def _registrar_aula(self):
+        if not self._tiene_permiso("gestionar_aulas"):
+            return
+        try:
+            nuevos = AulaService.registrar_aula(
+                self.datos, self.a_codigo.get(), self.a_nombre.get(),
+                self.a_capacidad.get(), self.a_tipo.get())
+            if self._guardar_nuevos_datos(nuevos):
+                self._limpiar_aula()
+                messagebox.showinfo("Registro", "Aula registrada.")
+        except ValueError as error:
+            messagebox.showerror("Error", str(error))
+
+    def _refrescar_aulas(self):
+        for elemento in self.tabla_aulas.get_children():
+            self.tabla_aulas.delete(elemento)
+        for aula in AulaService.listar_aulas(self.datos):
+            self.tabla_aulas.insert("", "end", values=(
+                aula["codigo"], aula["nombre"],
+                aula["capacidad"], aula["tipo"]))
+
+    def _seleccionar_aula(self, evento=None):
+        seleccion = self.tabla_aulas.selection()
+        if not seleccion:
+            return
+        valores = self.tabla_aulas.item(seleccion[0], "values")
+        aula = AulaService.buscar_aula(self.datos, valores[0])
+        if aula is None:
+            return
+        self.aula_codigo_actual = aula["codigo"]
+        self.a_codigo.configure(state="normal")
+        for entrada, clave in [(self.a_codigo, "codigo"),
+                               (self.a_nombre, "nombre"),
+                               (self.a_capacidad, "capacidad")]:
+            entrada.delete(0, "end")
+            entrada.insert(0, aula[clave])
+        self.a_codigo.configure(state="readonly")
+        self.a_tipo.set(aula["tipo"])
+
+    def _limpiar_aula(self):
+        self.aula_codigo_actual = None
+        self.a_codigo.configure(state="normal")
+        for entrada in (self.a_codigo, self.a_nombre,
+                        self.a_capacidad):
+            entrada.delete(0, "end")
+        self.a_tipo.current(0)
+        seleccion = self.tabla_aulas.selection()
+        if seleccion:
+            self.tabla_aulas.selection_remove(*seleccion)
+
+    def _editar_aula(self):
+        if not self._tiene_permiso("gestionar_aulas"):
+            return
+        if self.aula_codigo_actual is None:
+            messagebox.showwarning("Selección", "Selecciona un aula.")
+            return
+        try:
+            nuevos = AulaService.editar_aula(
+                self.datos, self.aula_codigo_actual,
+                self.a_nombre.get(), self.a_capacidad.get(),
+                self.a_tipo.get())
+            if self._guardar_nuevos_datos(nuevos):
+                self._limpiar_aula()
+                messagebox.showinfo("Actualización", "Aula actualizada.")
+        except ValueError as error:
+            messagebox.showerror("Error", str(error))
+
+    def _eliminar_aula(self):
+        if not self._tiene_permiso("gestionar_aulas"):
+            return
+        if self.aula_codigo_actual is None:
+            messagebox.showwarning("Selección", "Selecciona un aula.")
+            return
+        if not messagebox.askyesno("Confirmar", "¿Eliminar el aula?"):
+            return
+        try:
+            nuevos = AulaService.eliminar_aula(
+                self.datos, self.aula_codigo_actual)
+            if self._guardar_nuevos_datos(nuevos):
+                self._limpiar_aula()
+                messagebox.showinfo("Eliminación", "Aula eliminada.")
+        except ValueError as error:
+            messagebox.showerror("Error", str(error))

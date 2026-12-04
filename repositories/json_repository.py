@@ -13,7 +13,8 @@ class RepositorioJSON(RepositorioAcademico):
         "materias": "materias.json",
         "asignaciones": "asignaciones.json",
         "configuracion": "configuracion.json",
-        "usuarios": "usuarios.json"
+        "usuarios": "usuarios.json",
+        "aulas": "aulas.json",
     }
 
     def __init__(self, directorio="data", archivo_antiguo="datos.json"):
@@ -102,7 +103,8 @@ class RepositorioJSON(RepositorioAcademico):
             "materias": datos.get("materias", []),
             "asignaciones": datos.get("asignaciones", []),
             "configuracion": datos.get("configuracion", {}),
-            "usuarios": datos.get("usuarios", [])
+            "usuarios": datos.get("usuarios", []),
+            "aulas": datos.get("aulas", []),
         }
 
     def guardar(self, datos):
@@ -158,3 +160,12 @@ class RepositorioJSON(RepositorioAcademico):
         ValidacionService.validar_datos(datos)
 
         return datos
+    
+    def cargar_usuarios(self):
+        datos = self.cargar()
+        return datos.get("usuarios", [])
+
+    def guardar_usuarios(self, usuarios):
+        datos = self.cargar()
+        datos["usuarios"] = usuarios
+        self.guardar(datos)
