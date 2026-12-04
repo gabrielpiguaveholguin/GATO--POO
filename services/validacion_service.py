@@ -26,7 +26,8 @@ class ValidacionService:
         entidades = [
             "docentes",
             "cursos",
-            "materias"
+            "materias",
+            "aulas",
         ]
 
         for entidad in entidades:
@@ -54,6 +55,7 @@ class ValidacionService:
 
         ValidacionService._validar_materias(datos)
 
+        ValidacionService._validar_aulas(datos)
         return True
 
 
@@ -195,3 +197,24 @@ class ValidacionService:
 
             codigos.add(codigo_normalizado)
             
+    @staticmethod
+    def _validar_aulas(datos):
+        codigos = set()
+        for aula in datos["aulas"]:
+            if not isinstance(aula, dict):
+                raise ValueError("Registro de aula incorrecto.")
+            codigo = ValidacionService._obtener_texto(
+                aula.get("codigo"))
+            nombre = ValidacionService._obtener_texto(
+                aula.get("nombre"))
+            capacidad = aula.get("capacidad")
+            tipo = aula.get("tipo")
+            if not codigo or not nombre:
+                raise ValueError("Código y nombre obligatorios.")
+            if type(capacidad) is not int or capacidad <= 0:
+                raise ValueError("Capacidad: entero mayor que cero.")
+            if tipo not in {"Normal", "Laboratorio"}:
+                raise ValueError("Tipo de aula no válido.")
+            if codigo.casefold() in codigos:
+                raise ValueError(f"Código duplicado: {codigo}")
+            codigos.add(codigo.casefold())
