@@ -312,7 +312,9 @@ class LoginGatoApp(tk.Tk):
 def main():
     repo = RepositorioJSON("data")
 
-    usuarios = UsuarioService.cargar_usuarios(repo)
+    usuario_service = UsuarioService(repo)
+
+    usuarios = usuario_service.obtener_usuarios()
 
     auth = AutenticacionService
 

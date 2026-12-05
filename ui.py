@@ -7,6 +7,8 @@ from services.validacion_service import ValidacionService
 from services.autenticacion_service import AutenticacionService
 from modelos import Aula  
 from services.aula_service import AulaService
+from services.docente_service import DocenteService
+from services.usuario_service import UsuarioService
 
 class VentanaLogin:
 
@@ -178,7 +180,6 @@ class App:
         ).pack(pady=20)
 
 
-
     def _tab_docentes(self):
 
         f = ttk.Frame(self.tabs, padding=10)
@@ -215,15 +216,32 @@ class App:
 
         ttk.Label(
             f,
-            text='Materia:'
-        ).grid(row=2, column=0, sticky='w', pady=4)
+            text='Materias disponibles:'
+        ).grid(row=2, column=0, sticky='nw', pady=4)
 
-        self.d_materia = ttk.Entry(f, width=30)
+        self.d_materias = tk.Listbox(
+            f,
+            selectmode=tk.MULTIPLE,
+            exportselection=False,
+            height=8
+        )
 
-        self.d_materia.grid(
+        self.d_materias.grid(
             row=2,
             column=1,
             sticky='ew',
+            pady=4
+        )
+
+        self.d_materias_codigos = []
+
+        ttk.Label(
+            f,
+            text='Selecciona una o varias materias.'
+        ).grid(
+            row=3,
+            column=1,
+            sticky='w',
             pady=4
         )
 
@@ -232,7 +250,7 @@ class App:
             text='Registrar docente',
             command=self._registrar_docente
         ).grid(
-            row=3,
+            row=4,
             column=0,
             columnspan=2,
             sticky='ew',
@@ -241,17 +259,24 @@ class App:
 
         f.columnconfigure(1, weight=1)
 
+        self._actualizar_materias_docente()
+
     def _registrar_docente(self):
 
         nombre = self.d_nombre.get().strip()
-        identificacion = self.d_ident.get().strip()
-        materia = self.d_materia.get().strip()
 
-        if not nombre or not identificacion or not materia:
+        identificacion = self.d_ident.get().strip()
+
+        materias = [
+            self.d_materias_codigos[indice]
+            for indice in self.d_materias.curselection()
+        ]
+
+        if not nombre or not identificacion:
 
             messagebox.showwarning(
                 'Datos incompletos',
-                'Debes completar todos los campos.'
+                'Debes completar el nombre y la identificación.'
             )
 
             return
@@ -265,25 +290,77 @@ class App:
 
             return
 
-        nuevos_datos = deepcopy(self.datos)
+        if not materias:
 
-        nuevos_datos['docentes'].append({
-            'nombre': nombre,
-            'identificacion': identificacion,
-            'materia': materia
-        })
-
-        if self._guardar_nuevos_datos(nuevos_datos):
-
-            self.d_nombre.delete(0, 'end')
-            self.d_ident.delete(0, 'end')
-            self.d_materia.delete(0, 'end')
-
-            messagebox.showinfo(
-                'Registro exitoso',
-                'Docente registrado correctamente.'
+            messagebox.showwarning(
+                'Materias',
+                'Debes seleccionar al menos una materia.'
             )
 
+            return
+
+        try:
+
+            nuevos_datos = DocenteService.registrar_docente(
+                self.datos,
+                nombre,
+                identificacion,
+                materias
+            )
+
+            if self._guardar_nuevos_datos(nuevos_datos):
+
+                self.d_nombre.delete(0, 'end')
+
+                self.d_ident.delete(0, 'end')
+
+                self.d_materias.selection_clear(0, 'end')
+
+                messagebox.showinfo(
+                    'Registro exitoso',
+                    'Docente y materias registrados correctamente.'
+                )
+
+        except ValueError as error:
+
+            messagebox.showerror(
+                'Error de registro',
+                str(error)
+            )    
+
+        if not self._tiene_permiso("gestionar_docentes"):
+            return
+
+    def _actualizar_materias_docente(self):
+
+        if not hasattr(self, 'd_materias'):
+            return
+
+        seleccionadas = {
+            self.d_materias_codigos[indice]
+            for indice in self.d_materias.curselection()
+        }
+
+        self.d_materias.delete(0, 'end')
+
+        self.d_materias_codigos = []
+
+        for materia in self.datos.get('materias', []):
+
+            codigo = materia['codigo']
+
+            nombre = materia['nombre']
+
+            self.d_materias_codigos.append(codigo)
+
+            self.d_materias.insert(
+                'end',
+                f'{codigo} - {nombre}'
+            )
+
+            if codigo in seleccionadas:
+
+                self.d_materias.selection_set('end')
 
     def _tab_cursos(self):
 
@@ -410,6 +487,9 @@ class App:
                 'Curso registrado correctamente.'
             )
 
+        if not self._tiene_permiso("gestionar_cursos"):
+            return
+
     def _tab_materias(self):
 
         f = ttk.Frame(self.tabs, padding=10)
@@ -490,6 +570,10 @@ class App:
                 'Registro exitoso',
                 'Materia registrada correctamente.'
             )
+
+        if not self._tiene_permiso("gestionar_materias"):
+            return
+
     def _tab_aulas(self):
         f = ttk.Frame(self.tabs, padding=15)
         self.tabs.add(f, text="Aulas")
@@ -641,29 +725,95 @@ class App:
 
             return
 
-        confirmar = messagebox.askyesno(
-            'Confirmar eliminación',
-            '¿Estás seguro de que deseas eliminar este registro?'
-        )
-
-        if not confirmar:
-            return
-
         posicion = seleccion[0]
 
         entidad, indice = self.registros[posicion]
 
-        nuevos_datos = deepcopy(self.datos)
+        permisos_entidades = {
+            "docentes": "gestionar_docentes",
+            "cursos": "gestionar_cursos",
+            "materias": "gestionar_materias",
+            "aulas": "gestionar_aulas"
+        }
 
-        nuevos_datos[entidad].pop(indice)
+        permiso = permisos_entidades.get(entidad)
 
-        if self._guardar_nuevos_datos(nuevos_datos):
+        if permiso is None or not self._tiene_permiso(permiso):
 
-            messagebox.showinfo(
-                'Eliminación exitosa',
-                'El registro fue eliminado correctamente.'
+            messagebox.showerror(
+                "Acceso denegado",
+                "No tienes permisos para eliminar este registro."
             )
 
+            return
+
+        nuevos_datos = deepcopy(self.datos)
+
+        registro = nuevos_datos[entidad][indice]
+
+        try:
+
+            if entidad == 'docentes':
+
+                docente_id = registro.get('id')
+
+                if docente_id:
+
+                    usuarios = UsuarioService(
+                        self.repo
+                    ).listar_usuarios()
+
+                    for usuario in usuarios:
+
+                        if usuario.get('docente_id') == docente_id:
+
+                            raise ValueError(
+                                'No puedes eliminar un docente '
+                                'que tiene una cuenta de usuario asociada.'
+                            )
+
+                    nuevos_datos['asignaciones'] = [
+                        asignacion
+                        for asignacion in nuevos_datos['asignaciones']
+                        if asignacion.get('docente_id') != docente_id
+                    ]
+
+            elif entidad == 'materias':
+
+                codigo = registro['codigo']
+
+                for asignacion in nuevos_datos['asignaciones']:
+
+                    if asignacion.get('materia_codigo') == codigo:
+
+                        raise ValueError(
+                            'No puedes eliminar una materia '
+                            'que está asignada a un docente.'
+                        )
+
+            confirmar = messagebox.askyesno(
+                'Confirmar eliminación',
+                '¿Estás seguro de que deseas eliminar este registro?'
+            )
+
+            if not confirmar:
+                return
+
+            nuevos_datos[entidad].pop(indice)
+
+            if self._guardar_nuevos_datos(nuevos_datos):
+
+                messagebox.showinfo(
+                    'Eliminación exitosa',
+                    'El registro fue eliminado correctamente.'
+                )
+
+        except (ValueError, RuntimeError, OSError) as error:
+
+            messagebox.showerror(
+                'Error de eliminación',
+                str(error)
+            )
 
     def _guardar_nuevos_datos(self, nuevos_datos):
 
@@ -674,6 +824,8 @@ class App:
             self.repo.guardar(nuevos_datos)
 
             self.datos = nuevos_datos
+
+            self._actualizar_materias_docente()
 
             self._refrescar()
             if hasattr(self, "tabla_aulas"):
