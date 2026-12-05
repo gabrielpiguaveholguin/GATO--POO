@@ -27,6 +27,7 @@ class ValidacionService:
             "docentes",
             "cursos",
             "materias",
+            "asignaciones",
             "aulas",
         ]
 
@@ -55,14 +56,16 @@ class ValidacionService:
 
         ValidacionService._validar_materias(datos)
 
+        ValidacionService._validar_asignaciones(datos)
+
         ValidacionService._validar_aulas(datos)
         return True
-
 
     @staticmethod
     def _validar_docentes(datos):
 
         identificaciones = set()
+        identificadores = set()
 
         for docente in datos["docentes"]:
 
@@ -70,6 +73,8 @@ class ValidacionService:
                 raise ValueError(
                     "Existe un registro de docente incorrecto."
                 )
+
+            docente_id = docente.get("id")
 
             nombre = ValidacionService._obtener_texto(
                 docente.get("nombre")
@@ -79,9 +84,15 @@ class ValidacionService:
                 docente.get("identificacion")
             )
 
-            materia = ValidacionService._obtener_texto(
-                docente.get("materia")
-            )
+            if not isinstance(docente_id, str) or not docente_id.strip():
+                raise ValueError(
+                    "El docente debe tener un identificador."
+                )
+
+            if docente_id in identificadores:
+                raise ValueError(
+                    f"El identificador {docente_id} está duplicado."
+                )
 
             if not nombre:
                 raise ValueError(
@@ -91,11 +102,6 @@ class ValidacionService:
             if len(identificacion) < 3:
                 raise ValueError(
                     f"La identificación del docente {nombre} no es válida."
-                )
-
-            if not materia:
-                raise ValueError(
-                    f"El campo materia del docente {nombre} está vacío."
                 )
 
             identificacion_normalizada = identificacion.casefold()
@@ -108,6 +114,8 @@ class ValidacionService:
             identificaciones.add(
                 identificacion_normalizada
             )
+
+            identificadores.add(docente_id)
 
 
     @staticmethod
@@ -218,3 +226,86 @@ class ValidacionService:
             if codigo.casefold() in codigos:
                 raise ValueError(f"Código duplicado: {codigo}")
             codigos.add(codigo.casefold())
+
+    @staticmethod
+    def _validar_asignaciones(datos):
+
+        docentes_ids = {
+            docente["id"]
+            for docente in datos["docentes"]
+            if docente.get("id")
+        }
+
+        materias_codigos = {
+            materia["codigo"]
+            for materia in datos["materias"]
+        }
+
+        asignaciones_registradas = set()
+
+        for asignacion in datos["asignaciones"]:
+
+            if not isinstance(asignacion, dict):
+
+                raise ValueError(
+                    "Existe un registro de asignación incorrecto."
+                )
+
+            docente_id = asignacion.get("docente_id")
+
+            materia_codigo = asignacion.get("materia_codigo")
+
+            if not isinstance(docente_id, str) or not docente_id.strip():
+
+                raise ValueError(
+                    "La asignación no tiene un identificador de docente válido."
+                )
+
+            if not isinstance(materia_codigo, str) or not materia_codigo.strip():
+
+                raise ValueError(
+                    "La asignación no tiene un código de materia válido."
+                )
+
+            if docente_id not in docentes_ids:
+
+                raise ValueError(
+                    f"El docente {docente_id} no existe."
+                )
+
+            if materia_codigo not in materias_codigos:
+
+                raise ValueError(
+                    f"La materia {materia_codigo} no existe."
+                )
+
+            relacion = (
+                docente_id,
+                materia_codigo
+            )
+
+            if relacion in asignaciones_registradas:
+
+                raise ValueError(
+                    f"La asignación {docente_id} - "
+                    f"{materia_codigo} está duplicada."
+                )
+
+            asignaciones_registradas.add(relacion)
+
+        # Obtener los docentes que tienen materias asignadas.
+        docentes_con_asignaciones = {
+            docente_id
+            for docente_id, materia_codigo
+            in asignaciones_registradas
+        }
+
+        # Comprobar que todos los docentes tengan materias.
+        for docente in datos["docentes"]:
+
+            if docente["id"] not in docentes_con_asignaciones:
+
+                raise ValueError(
+                    f"El docente {docente['nombre']} "
+                    "debe tener al menos una materia asignada."
+                )

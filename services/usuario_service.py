@@ -84,10 +84,29 @@ class UsuarioService:
                 "El rol seleccionado no es válido."
             )
 
-        if rol == "docente" and docente_id is None:
-            raise ValueError(
-                "Debe asociarse el usuario a un docente."
-            )
+# Validar la relación entre usuario y docente.
+        if rol == "docente":
+
+            if not isinstance(docente_id, str) or not docente_id.strip():
+
+                raise ValueError(
+                    "Debe asociarse el usuario a un docente."
+                )
+
+            docente_id = docente_id.strip()
+
+            datos = self.repositorio.cargar()
+
+            docentes_ids = {
+                docente["id"]
+                for docente in datos.get("docentes", [])
+            }
+
+            if docente_id not in docentes_ids:
+
+                raise ValueError(
+                    f"El docente {docente_id} no existe."
+                )
 
         usuarios = self._cargar_usuarios()
 
