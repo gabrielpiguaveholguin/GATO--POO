@@ -9,6 +9,8 @@ from modelos import Aula
 from services.aula_service import AulaService
 from services.docente_service import DocenteService
 from services.usuario_service import UsuarioService
+from services.auditoria_service import AuditoriaService
+from auditoria_ui import crear_pestana_auditoria
 
 class VentanaLogin:
 
@@ -79,6 +81,7 @@ class App:
 
         self.root = root
         self.repo = repo
+        self.auditoria = AuditoriaService(repo.directorio)
         self.usuario_actual = usuario_actual
 
         self.datos = repo.cargar()
@@ -128,11 +131,14 @@ class App:
             if self._tiene_permiso("gestionar_aulas"):
                 self._tab_aulas()
             self._tab_listado()
+            crear_pestana_auditoria(
+                self.tabs, self.auditoria, self.usuario_actual
+            )
 
         elif self._tiene_permiso('consultar_horario'):
 
             self._vista_docente()
-
+            
         else:
 
             messagebox.showerror(
@@ -815,31 +821,41 @@ class App:
                 str(error)
             )
 
+
     def _guardar_nuevos_datos(self, nuevos_datos):
 
         try:
-
             ValidacionService.validar_datos(nuevos_datos)
 
+            antes = self.datos
             self.repo.guardar(nuevos_datos)
-
             self.datos = nuevos_datos
 
-            self._actualizar_materias_docente()
+            try:
+                self.auditoria.registrar_cambios(
+                    self.usuario_actual['usuario'],
+                    antes, nuevos_datos
+                )
+            except (ValueError, OSError) as error:
+                messagebox.showwarning(
+                    'Auditoría',
+                    f'Datos guardados, pero historial incompleto: {error}'
+                )
 
+            self._actualizar_materias_docente()
             self._refrescar()
+
             if hasattr(self, "tabla_aulas"):
                 self._refrescar_aulas()
                 self._limpiar_aula()
+
             return True
 
         except (ValueError, RuntimeError, OSError) as error:
-
             messagebox.showerror(
                 'Error al guardar',
                 str(error)
             )
-
             return False
         
     def _registrar_aula(self):
