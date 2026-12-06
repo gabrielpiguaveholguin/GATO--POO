@@ -5,6 +5,7 @@ from tkinter import messagebox
 from repositories.json_repository import RepositorioJSON
 from services.autenticacion_service import AutenticacionService
 from services.usuario_service import UsuarioService
+from services.auditoria_service import AuditoriaService
 from ui import App
 
 class AnimatedCatCanvas(tk.Canvas):
@@ -327,6 +328,27 @@ def main():
             usuario_actual
         )
 
+        auditoria = AuditoriaService(repo.directorio)
+
+        def registrar_sesion(accion):
+            try:
+                auditoria.registrar(
+                    usuario_actual['usuario'],
+                    'Autenticación', accion
+                )
+            except (ValueError, OSError) as error:
+                messagebox.showwarning(
+                    'Auditoría', str(error), parent=root_app
+                )
+
+        def cerrar():
+            registrar_sesion('Cierre de sesión')
+            root_app.destroy()
+
+       
+        registrar_sesion('Inicio de sesión')
+        root_app.protocol('WM_DELETE_WINDOW', cerrar)
+
         root_app.mainloop()
 
     app = LoginGatoApp(
@@ -340,4 +362,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
