@@ -1,54 +1,25 @@
-import getpass
-
 from repositories.json_repository import RepositorioJSON
 from services.usuario_service import UsuarioService
 
+repo = RepositorioJSON("data")
+servicio = UsuarioService(repo)
 
-def crear_administrador():
-    repo = RepositorioJSON("data")
+usuario = servicio.buscar_usuario("admin")
 
-    usuarios = UsuarioService.cargar_usuarios(repo)
+if usuario is None:
+    servicio.registrar_usuario(
+        usuario="admin",
+        clave="admin123",
+        rol="administrador"
+    )
 
-    administradores = [
-        usuario
-        for usuario in usuarios
-        if isinstance(usuario, dict)
-        and usuario.get("rol") == "administrador"
-    ]
+    print("Administrador creado correctamente.")
 
-    if administradores:
-        print("Ya existe un administrador registrado.")
-        return
+elif usuario.get("rol") == "administrador":
+    servicio.cambiar_clave("admin", "admin123")
+    servicio.cambiar_estado(usuario["id"], True)
 
-    print("\n================================")
-    print("       CONFIGURACIÓN DE GATO")
-    print("================================\n")
+    print("Administrador actualizado correctamente.")
 
-    nombre = input("Nombre de usuario: ").strip()
-
-    clave = getpass.getpass("Contraseña: ")
-    confirmar = getpass.getpass("Confirma la contraseña: ")
-
-    if clave != confirmar:
-        print("\nLas contraseñas no coinciden.")
-        return
-
-    try:
-        UsuarioService.registrar_usuario(
-            usuarios,
-            nombre,
-            clave,
-            "administrador"
-        )
-
-        UsuarioService.guardar_usuarios(repo, usuarios)
-
-        print("\nAdministrador creado correctamente.")
-        print("Ya puedes iniciar sesión en GATO.")
-
-    except ValueError as error:
-        print(f"\nError: {error}")
-
-
-if __name__ == "__main__":
-    crear_administrador()
+else:
+    print("El usuario admin existe, pero no es administrador.")
