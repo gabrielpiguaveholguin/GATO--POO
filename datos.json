@@ -6,13 +6,7 @@
       "carrera": "Software"
     }
   ],
-  "docentes": [
-    {
-      "nombre": "Juanito",
-      "identificacion": "1231231231",
-      "materia": "POO"
-    }
-  ],
+  "docentes": [],
   "cursos": [
     {
       "codigo": "CD",
