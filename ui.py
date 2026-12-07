@@ -741,10 +741,24 @@ class App:
 
         ttk.Label(
             f,
+            text='Cantidad de estudiantes:'
+        ).grid(row=3, column=0, sticky='w', pady=4)
+
+        self.c_cantidad = ttk.Entry(f, width=30)
+
+        self.c_cantidad.grid(
+            row=3,
+            column=1,
+            sticky='ew',
+            pady=4
+        )
+
+        ttk.Label(
+            f,
             text='Si dejas el código vacío, se generará automáticamente.',
             foreground='gray'
         ).grid(
-            row=3,
+            row=4,
             column=0,
             columnspan=2,
             sticky='w',
@@ -756,20 +770,47 @@ class App:
             text='Registrar curso',
             command=self._registrar_curso
         ).grid(
-            row=4,
+            row=5,
             column=0,
             columnspan=2,
-            sticky='ew',
-            pady=8
+            pady=10
+        )
+
+        ttk.Button(
+            f,
+            text='Actualizar cantidad de estudiantes',
+            command=self._actualizar_cantidad_curso
+        ).grid(
+            row=6,
+            column=0,
+            columnspan=2,
+            pady=5
+        )
+
+        ttk.Label(
+            f,
+            text='Para actualizar un curso, ingresa su código '
+                 'y la nueva cantidad de estudiantes.',
+            foreground='gray',
+            wraplength=450
+        ).grid(
+            row=7,
+            column=0,
+            columnspan=2,
+            pady=5
         )
 
         f.columnconfigure(1, weight=1)
 
     def _registrar_curso(self):
 
+        if not self._tiene_permiso("gestionar_cursos"):
+            return
+
         codigo = self.c_codigo.get().strip()
         nivel = self.c_nivel.get()
         paralelo = self.c_par.get()
+        cantidad = self.c_cantidad.get().strip()
 
         if not nivel or not paralelo:
 
@@ -780,27 +821,133 @@ class App:
 
             return
 
-        curso = Curso(codigo, nivel, paralelo)
+        try:
+
+            cantidad = int(cantidad)
+
+            if cantidad <= 0:
+                raise ValueError
+
+        except ValueError:
+
+            messagebox.showerror(
+                'Cantidad inválida',
+                'La cantidad de estudiantes debe ser '
+                'un número entero mayor que cero.'
+            )
+
+            return
+
+        curso = Curso(
+            codigo,
+            nivel,
+            paralelo,
+            cantidad
+        )
 
         nuevos_datos = deepcopy(self.datos)
 
-        nuevos_datos['cursos'].append({
-            'codigo': curso.codigo,
-            'nivel': nivel,
-            'paralelo': paralelo
-        })
+        nuevos_datos['cursos'].append(
+            curso.a_diccionario()
+        )
 
         if self._guardar_nuevos_datos(nuevos_datos):
 
             self.c_codigo.delete(0, 'end')
+            self.c_cantidad.delete(0, 'end')
 
             messagebox.showinfo(
                 'Registro exitoso',
                 'Curso registrado correctamente.'
             )
 
+
+    def _actualizar_cantidad_curso(self):
+
         if not self._tiene_permiso("gestionar_cursos"):
             return
+
+        codigo = self.c_codigo.get().strip()
+
+        cantidad = self.c_cantidad.get().strip()
+
+        if not codigo:
+
+            messagebox.showwarning(
+                "Código obligatorio",
+                "Ingresa el código del curso que deseas actualizar."
+            )
+
+            return
+
+        try:
+
+            cantidad = int(cantidad)
+
+            if cantidad <= 0:
+                raise ValueError
+
+        except ValueError:
+
+            messagebox.showerror(
+                "Cantidad inválida",
+                "La cantidad de estudiantes debe ser "
+                "un número entero mayor que cero."
+            )
+
+            return
+
+        nuevos_datos = deepcopy(self.datos)
+
+        curso = next(
+            (
+                curso
+                for curso in nuevos_datos["cursos"]
+                if curso["codigo"].strip().casefold()
+                == codigo.casefold()
+            ),
+            None
+        )
+
+        if curso is None:
+
+            messagebox.showerror(
+                "Curso inexistente",
+                f"No existe un curso con el código {codigo}."
+            )
+
+            return
+
+        if curso.get("cantidad_estudiantes") == cantidad:
+
+            messagebox.showinfo(
+                "Sin cambios",
+                "El curso ya tiene registrada esa cantidad."
+            )
+
+            return
+
+        confirmar = messagebox.askyesno(
+            "Confirmar actualización",
+            f"¿Deseas actualizar el curso {curso['codigo']} "
+            f"a {cantidad} estudiantes?"
+        )
+
+        if not confirmar:
+            return
+
+        curso["cantidad_estudiantes"] = cantidad
+
+        if self._guardar_nuevos_datos(nuevos_datos):
+
+            self.c_codigo.delete(0, "end")
+            self.c_cantidad.delete(0, "end")
+
+            messagebox.showinfo(
+                "Actualización exitosa",
+                "La cantidad de estudiantes se actualizó correctamente."
+            )
+
 
     def _tab_materias(self):
 
@@ -993,7 +1140,8 @@ class App:
             objeto = Curso(
                 curso['codigo'],
                 curso['nivel'],
-                curso['paralelo']
+                curso['paralelo'],
+                curso.get('cantidad_estudiantes')
             )
 
             self.lista.insert(
@@ -1128,9 +1276,7 @@ class App:
             )
 
     def _sincronizar_usuarios(self):
-        self.datos["usuarios"] = (
-            self.repo.cargar_usuarios()
-        )
+        self.datos["usuarios"] = self.repo.cargar_usuarios()
 
     def _guardar_nuevos_datos(self, nuevos_datos):
 

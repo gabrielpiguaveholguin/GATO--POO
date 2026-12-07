@@ -148,6 +148,8 @@ class ValidacionService:
                 curso.get("paralelo")
             )
 
+            cantidad = curso.get("cantidad_estudiantes")
+
             if not codigo:
                 raise ValueError(
                     "El código del curso no puede estar vacío."
@@ -162,6 +164,15 @@ class ValidacionService:
                 raise ValueError(
                     f"El curso {codigo} no tiene un paralelo asignado."
                 )
+
+            if cantidad is not None:
+
+                if type(cantidad) is not int or cantidad <= 0:
+
+                    raise ValueError(
+                        f"La cantidad de estudiantes del curso "
+                        f"{codigo} debe ser un entero mayor que cero."
+                    )
 
             codigo_normalizado = codigo.casefold()
 
@@ -338,15 +349,19 @@ class ValidacionService:
             for materia in datos["materias"]
         }
 
-        cursos_codigos = {
-            curso["codigo"]
+        cursos_por_codigo = {
+            curso["codigo"]: curso
             for curso in datos["cursos"]
         }
 
-        aulas_codigos = {
-            aula["codigo"]
+        aulas_por_codigo = {
+            aula["codigo"]: aula
             for aula in datos["aulas"]
         }
+
+        cursos_codigos = set(cursos_por_codigo)
+
+        aulas_codigos = set(aulas_por_codigo)
 
         asignaciones = {
             (
@@ -399,3 +414,24 @@ class ValidacionService:
                     f"El docente {docente_id} no tiene "
                     f"asignada la materia {materia_codigo}."
                 )
+
+            curso = cursos_por_codigo[curso_codigo]
+
+            aula = aulas_por_codigo[aula_codigo]
+
+            cantidad = curso.get("cantidad_estudiantes")
+
+            if cantidad is not None:
+
+                conflictos = ConflictoService.validar_capacidad(
+                    aula,
+                    cantidad
+                )
+
+                if conflictos:
+
+                    raise ValueError(
+                        f"El horario {horario['id']} no cumple "
+                        f"con la capacidad del aula {aula_codigo}. "
+                        f"{conflictos[0]['mensaje']}"
+                    )
