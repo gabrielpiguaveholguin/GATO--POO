@@ -38,8 +38,13 @@ class AuditoriaService:
 
     def registrar_cambios(self, usuario, antes, despues):
         # No guardar contraseñas, identificaciones ni objetos completos.
-        claves = {'docentes': 'id', 'cursos': 'codigo',
-                  'materias': 'codigo', 'aulas': 'codigo'}
+        claves = {
+            "docentes": "id",
+            "cursos": "codigo",
+            "materias": "codigo",
+            "aulas": "codigo",
+            "horarios": "id"
+        }
         for modulo, clave in claves.items():
             viejo = antes.get(modulo, [])
             nuevo = despues.get(modulo, [])
@@ -56,7 +61,7 @@ class AuditoriaService:
                           else 'Modificación' if a[k] != b[k] else None)
                 if accion:
                     self.registrar(usuario, modulo, accion, str(k))
-        for modulo in ('asignaciones', 'configuracion', 'horarios'):
+        for modulo in ("asignaciones", "configuracion"):
             if antes.get(modulo) != despues.get(modulo):
                 self.registrar(usuario, modulo, 'Cambio', 'Colección actualizada')
 

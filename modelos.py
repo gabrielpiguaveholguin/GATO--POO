@@ -279,4 +279,52 @@ class Aula:
                 "nombre": self.nombre,
                 "capacidad": self.capacidad,
                 "tipo": self.tipo_aula}
-    
+
+
+class Horario:
+
+    def __init__(
+        self,
+        id,
+        docente_id,
+        materia_codigo,
+        curso_codigo,
+        aula_codigo,
+        dia,
+        hora_inicio,
+        hora_fin
+    ):
+        self.id = id
+        self.docente_id = docente_id
+        self.materia_codigo = materia_codigo
+        self.curso_codigo = curso_codigo
+        self.aula_codigo = aula_codigo
+        self.dia = dia
+        self.hora_inicio = hora_inicio
+        self.hora_fin = hora_fin
+
+    def describir(self):
+        return (
+            f"Horario {self.id} | "
+            f"Docente: {self.docente_id} | "
+            f"Materia: {self.materia_codigo} | "
+            f"Curso: {self.curso_codigo} | "
+            f"Aula: {self.aula_codigo} | "
+            f"{self.dia}: "
+            f"{self.hora_inicio} - {self.hora_fin}"
+        )
+
+    def tipo(self):
+        return "Horario"
+
+    def a_diccionario(self):
+        return {
+            "id": self.id,
+            "docente_id": self.docente_id,
+            "materia_codigo": self.materia_codigo,
+            "curso_codigo": self.curso_codigo,
+            "aula_codigo": self.aula_codigo,
+            "dia": self.dia,
+            "hora_inicio": self.hora_inicio,
+            "hora_fin": self.hora_fin
+        }
