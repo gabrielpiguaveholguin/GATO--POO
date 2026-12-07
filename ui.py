@@ -1,3 +1,4 @@
+from configuracion_ui import ConfiguracionTab
 import tkinter as tk
 from tkinter import ttk, messagebox
 from copy import deepcopy
@@ -146,10 +147,13 @@ class App:
                     self._guardar_nuevos_datos
                 )
 
+            if self._tiene_permiso('gestionar_configuracion'):
+                self.tab_configuracion = ConfiguracionTab(self)
+
             self._tab_listado()
 
             if self._tiene_permiso("gestionar_usuarios"):
-
+            
                 self.usuarios_ui = UsuariosFrame(
                     self.tabs,
                     self.repo,
