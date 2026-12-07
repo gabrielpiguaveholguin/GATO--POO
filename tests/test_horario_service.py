@@ -40,7 +40,8 @@ class TestHorarioService(unittest.TestCase):
                 {
                     "codigo": "CD",
                     "nivel": "1er nivel",
-                    "paralelo": "A"
+                    "paralelo": "A",
+                    "cantidad_estudiantes": 35
                 }
             ],
             "aulas": [
@@ -295,6 +296,151 @@ class TestHorarioService(unittest.TestCase):
         self.assertEqual(len(horarios), 1)
 
 
+    def test_capacidad_suficiente(self):
+
+        horario = self.registrar_ejemplo()
+
+        self.assertEqual(
+            horario["aula_codigo"],
+            "A-101"
+        )
+
+        self.assertEqual(
+            len(self.servicio.listar_horarios()),
+            1
+        )
+
+    def test_capacidad_exacta(self):
+
+        self.datos["cursos"][0]["cantidad_estudiantes"] = 40
+
+        self.repo.guardar(self.datos)
+
+        self.registrar_ejemplo()
+
+        self.assertEqual(
+            len(self.servicio.listar_horarios()),
+            1
+        )
+
+    def test_capacidad_insuficiente(self):
+
+        self.datos["cursos"][0]["cantidad_estudiantes"] = 45
+
+        self.repo.guardar(self.datos)
+
+        with self.assertRaisesRegex(ValueError, "Capacidad"):
+
+            self.registrar_ejemplo()
+
+        self.assertEqual(
+            self.servicio.listar_horarios(),
+            []
+        )
+
+    def test_curso_sin_cantidad(self):
+
+        self.datos["cursos"][0].pop("cantidad_estudiantes")
+
+        self.repo.guardar(self.datos)
+
+        with self.assertRaisesRegex(
+            ValueError,
+            "cantidad de estudiantes"
+        ):
+
+            self.registrar_ejemplo()
+
+    def test_cantidad_invalida(self):
+
+        for cantidad in [0, -5, "35", 2.5, True]:
+
+            with self.subTest(cantidad=cantidad):
+
+                self.datos["cursos"][0][
+                    "cantidad_estudiantes"
+                ] = cantidad
+
+                with self.assertRaisesRegex(
+                    ValueError,
+                    "cantidad de estudiantes"
+                ):
+
+                    self.repo.guardar(self.datos)
+
+    def test_editar_horario_capacidad_insuficiente(self):
+
+        horario = self.registrar_ejemplo()
+
+        datos = self.repo.cargar()
+
+        datos["aulas"].append({
+            "codigo": "A-102",
+            "nombre": "Aula pequeña",
+            "capacidad": 20,
+            "tipo": "Normal"
+        })
+
+        self.repo.guardar(datos)
+
+        with self.assertRaisesRegex(ValueError, "Capacidad"):
+
+            self.servicio.editar_horario(
+                horario["id"],
+                "DOC-001",
+                "POO-003",
+                "CD",
+                "A-102",
+                "Martes",
+                "10:00",
+                "12:00"
+            )
+
+        actualizado = self.servicio.buscar_horario(
+            horario["id"]
+        )
+
+        self.assertEqual(actualizado, horario)
+
+
+    def test_reducir_capacidad_aula_ocupada(self):
+
+        self.registrar_ejemplo()
+
+        datos = self.repo.cargar()
+
+        datos["aulas"][0]["capacidad"] = 20
+
+        with self.assertRaisesRegex(ValueError, "capacidad"):
+
+            self.repo.guardar(datos)
+
+        datos_guardados = self.repo.cargar()
+
+        self.assertEqual(
+            datos_guardados["aulas"][0]["capacidad"],
+            40
+        )
+
+    def test_aumentar_estudiantes_curso_planificado(self):
+
+        self.registrar_ejemplo()
+
+        datos = self.repo.cargar()
+
+        datos["cursos"][0]["cantidad_estudiantes"] = 50
+
+        with self.assertRaisesRegex(ValueError, "capacidad"):
+
+            self.repo.guardar(datos)
+
+        datos_guardados = self.repo.cargar()
+
+        self.assertEqual(
+            datos_guardados["cursos"][0]["cantidad_estudiantes"],
+            35
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
-    

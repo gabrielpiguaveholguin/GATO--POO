@@ -225,7 +225,8 @@ class Curso:
         self,
         codigo,
         nivel,
-        paralelo
+        paralelo,
+        cantidad_estudiantes=None
     ):
 
         self.codigo = codigo or (
@@ -234,18 +235,35 @@ class Curso:
 
         self.nivel = nivel
         self.paralelo = paralelo
+        self.cantidad_estudiantes = cantidad_estudiantes
 
     def describir(self):
+
+        cantidad = (
+            self.cantidad_estudiantes
+            if self.cantidad_estudiantes is not None
+            else "Sin registrar"
+        )
 
         return (
             f"Curso {self.codigo} - "
             f"{self.nivel} - "
-            f"{self.paralelo}"
+            f"{self.paralelo} | "
+            f"Estudiantes: {cantidad}"
         )
 
     def tipo(self):
 
         return "Curso"
+
+    def a_diccionario(self):
+
+        return {
+            "codigo": self.codigo,
+            "nivel": self.nivel,
+            "paralelo": self.paralelo,
+            "cantidad_estudiantes": self.cantidad_estudiantes
+        }
 
 class Materia:
 

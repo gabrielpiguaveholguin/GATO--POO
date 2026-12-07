@@ -119,14 +119,58 @@ class HorarioService:
         }
 
         if not campos_requeridos.issubset(configuracion):
+
             raise ValueError(
                 "La configuración institucional está incompleta."
+            )
+
+        curso = next(
+            (
+                curso
+                for curso in datos["cursos"]
+                if curso["codigo"] == horario["curso_codigo"]
+            ),
+            None
+        )
+
+        if curso is None:
+
+            raise ValueError(
+                "El curso seleccionado no existe."
+            )
+
+        aula = next(
+            (
+                aula
+                for aula in datos["aulas"]
+                if aula["codigo"] == horario["aula_codigo"]
+            ),
+            None
+        )
+
+        if aula is None:
+
+            raise ValueError(
+                "El aula seleccionada no existe."
+            )
+
+        cantidad_estudiantes = curso.get(
+            "cantidad_estudiantes"
+        )
+
+        if cantidad_estudiantes is None:
+
+            raise ValueError(
+                f"El curso {curso['codigo']} no tiene registrada "
+                "la cantidad de estudiantes."
             )
 
         conflictos = ConflictoService.validar_planificacion(
             nuevo_horario=horario,
             horarios_existentes=datos.get("horarios", []),
             configuracion=configuracion,
+            aula=aula,
+            cantidad_estudiantes=cantidad_estudiantes,
             horario_id_excluido=horario_id_excluido
         )
 
