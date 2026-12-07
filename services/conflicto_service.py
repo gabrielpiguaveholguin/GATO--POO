@@ -1,4 +1,5 @@
 import re
+from modelos import Aula
 
 
 class ConflictoService:
@@ -71,7 +72,8 @@ class ConflictoService:
             raise ValueError('Capacidad inválida.')
         if type(cantidad_estudiantes) is not int or cantidad_estudiantes <= 0:
             raise ValueError('Cantidad de estudiantes inválida.')
-        if cantidad_estudiantes > capacidad:
+        objeto = Aula(aula.get("codigo", ""), aula.get("nombre", ""), capacidad, aula.get("tipo", "Normal"))
+        if not objeto.admite(cantidad_estudiantes):
             return [{'tipo': 'capacidad', 'mensaje':
                      f'Capacidad {capacidad}; estudiantes {cantidad_estudiantes}.'}]
         return []

@@ -3,7 +3,8 @@ import uuid
 from copy import deepcopy
 from services.validacion_service import ValidacionService
 
-from modelos import Horario
+from services.horario_factory import CreadorHorarioAcademico
+from repositories.interfaces import RepositorioAcademico
 from services.conflicto_service import ConflictoService
 
 
@@ -13,8 +14,9 @@ class HorarioService:
     manual de horarios académicos de GATO.
     """
 
-    def __init__(self, repositorio):
+    def __init__(self, repositorio: RepositorioAcademico, creador=None):
         self.repositorio = repositorio
+        self.creador = creador if creador is not None else CreadorHorarioAcademico()
 
     def listar_horarios(self):
         datos = self.repositorio.cargar()
@@ -47,7 +49,7 @@ class HorarioService:
         hora_fin
     ):
 
-        horario = Horario(
+        datos_horario = self.creador.construir(
             id=self.generar_id(),
             docente_id=docente_id,
             materia_codigo=materia_codigo,
@@ -57,8 +59,6 @@ class HorarioService:
             hora_inicio=hora_inicio,
             hora_fin=hora_fin
         )
-
-        datos_horario = horario.a_diccionario()
 
         ConflictoService.validar_horario(datos_horario)
 
