@@ -1,3 +1,5 @@
+from services.conflicto_service import ConflictoService
+
 class ValidacionService:
     """
     Servicio encargado de comprobar la integridad
@@ -29,6 +31,7 @@ class ValidacionService:
             "materias",
             "asignaciones",
             "aulas",
+            "horarios",
         ]
 
         for entidad in entidades:
@@ -59,6 +62,9 @@ class ValidacionService:
         ValidacionService._validar_asignaciones(datos)
 
         ValidacionService._validar_aulas(datos)
+
+        ValidacionService._validar_horarios(datos)
+
         return True
 
     @staticmethod
@@ -308,4 +314,88 @@ class ValidacionService:
                 raise ValueError(
                     f"El docente {docente['nombre']} "
                     "debe tener al menos una materia asignada."
+                )
+
+    @staticmethod
+    def _validar_horarios(datos):
+
+        horarios = datos.get("horarios", [])
+
+        if not isinstance(horarios, list):
+            raise ValueError(
+                "La sección horarios debe ser una lista."
+            )
+
+        identificadores = set()
+
+        docentes_ids = {
+            docente["id"]
+            for docente in datos["docentes"]
+        }
+
+        materias_codigos = {
+            materia["codigo"]
+            for materia in datos["materias"]
+        }
+
+        cursos_codigos = {
+            curso["codigo"]
+            for curso in datos["cursos"]
+        }
+
+        aulas_codigos = {
+            aula["codigo"]
+            for aula in datos["aulas"]
+        }
+
+        asignaciones = {
+            (
+                asignacion["docente_id"],
+                asignacion["materia_codigo"]
+            )
+            for asignacion in datos["asignaciones"]
+        }
+
+        for horario in horarios:
+
+            ConflictoService.validar_horario(horario)
+
+            horario_id = horario["id"].strip().casefold()
+
+            if horario_id in identificadores:
+                raise ValueError(
+                    f"El horario {horario['id']} está duplicado."
+                )
+
+            identificadores.add(horario_id)
+
+            docente_id = horario["docente_id"]
+            materia_codigo = horario["materia_codigo"]
+            curso_codigo = horario["curso_codigo"]
+            aula_codigo = horario["aula_codigo"]
+
+            if docente_id not in docentes_ids:
+                raise ValueError(
+                    f"El docente {docente_id} no existe."
+                )
+
+            if materia_codigo not in materias_codigos:
+                raise ValueError(
+                    f"La materia {materia_codigo} no existe."
+                )
+
+            if curso_codigo not in cursos_codigos:
+                raise ValueError(
+                    f"El curso {curso_codigo} no existe."
+                )
+
+            if aula_codigo not in aulas_codigos:
+                raise ValueError(
+                    f"El aula {aula_codigo} no existe."
+                )
+
+            if (docente_id, materia_codigo) not in asignaciones:
+                raise ValueError(
+                    f"El docente {docente_id} no tiene "
+                    f"asignada la materia {materia_codigo}."
                 )

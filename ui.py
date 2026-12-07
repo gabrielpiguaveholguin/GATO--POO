@@ -10,7 +10,9 @@ from services.aula_service import AulaService
 from services.docente_service import DocenteService
 from services.usuario_service import UsuarioService
 from services.auditoria_service import AuditoriaService
+from services.horario_service import HorarioService
 from auditoria_ui import crear_pestana_auditoria
+from horarios_ui import HorariosUI
 
 class VentanaLogin:
 
@@ -130,7 +132,17 @@ class App:
             self._tab_materias()
             if self._tiene_permiso("gestionar_aulas"):
                 self._tab_aulas()
+
+            if self._tiene_permiso("gestionar_horarios"):
+                self.horarios_ui = HorariosUI(
+                    self.tabs,
+                    self.repo,
+                    self.usuario_actual,
+                    self._guardar_nuevos_datos
+                )
+
             self._tab_listado()
+
             crear_pestana_auditoria(
                 self.tabs, self.auditoria, self.usuario_actual
             )
@@ -158,32 +170,307 @@ class App:
 
     def _vista_docente(self):
 
-        pestaña = ttk.Frame(self.tabs, padding=25)
+        pestaña = ttk.Frame(self.tabs, padding=15)
 
         self.tabs.add(
             pestaña,
-            text='Mi espacio'
+            text="Mi horario"
+        )
+
+        self.servicio_horario_docente = HorarioService(
+            self.repo
+        )
+
+        self.docente_id_actual = self.usuario_actual.get(
+            "docente_id"
         )
 
         ttk.Label(
             pestaña,
-            text='Bienvenido a GATO',
-            font=('Segoe UI', 18, 'bold')
-        ).pack(pady=(20, 10))
+            text="Mi espacio académico",
+            font=("Segoe UI", 18, "bold")
+        ).pack(pady=(5, 10))
 
-        ttk.Label(
+        self.lbl_nombre_docente = ttk.Label(
             pestaña,
-            text=(
-                'Has iniciado sesión como docente.\\n\\n'
-                'Desde este espacio podrás consultar tu horario '
-                'personal y las materias que tienes asignadas.\\n\\n'
-                'El módulo de horarios estará disponible '
-                'cuando se implemente esa funcionalidad.'
-            ),
-            justify='center',
-            font=('Segoe UI', 11),
-            wraplength=550
-        ).pack(pady=20)
+            text="",
+            font=("Segoe UI", 12)
+        )
+
+        self.lbl_nombre_docente.pack(pady=5)
+
+        # Materias asignadas
+
+        marco_materias = ttk.LabelFrame(
+            pestaña,
+            text="Mis materias asignadas",
+            padding=10
+        )
+
+        marco_materias.pack(
+            fill="x",
+            pady=5
+        )
+
+        self.lbl_materias_docente = ttk.Label(
+            marco_materias,
+            text="",
+            justify="left",
+            wraplength=650
+        )
+
+        self.lbl_materias_docente.pack(
+            anchor="w"
+        )
+
+
+        self.lbl_estado_horario = ttk.Label(
+            pestaña,
+            text=""
+        )
+
+        self.lbl_estado_horario.pack(pady=5)
+
+        ttk.Button(
+            pestaña,
+            text="Actualizar horario",
+            command=self._refrescar_horario_docente
+        ).pack(pady=5)
+        
+        # Horario personal
+
+        marco_horario = ttk.LabelFrame(
+            pestaña,
+            text="Mi horario académico",
+            padding=10
+        )
+
+        marco_horario.pack(
+            fill="both",
+            expand=True,
+            pady=10
+        )
+
+        columnas = (
+            "dia",
+            "materia",
+            "curso",
+            "aula",
+            "inicio",
+            "fin"
+        )
+
+        self.tabla_horario_docente = ttk.Treeview(
+            marco_horario,
+            columns=columnas,
+            show="headings",
+            height=5
+        )
+
+        titulos = (
+            "Día",
+            "Materia",
+            "Curso",
+            "Aula",
+            "Inicio",
+            "Fin"
+        )
+
+        anchos = (
+            90,
+            180,
+            75,
+            75,
+            65,
+            65
+        )
+
+        for columna, titulo, ancho in zip(
+            columnas,
+            titulos,
+            anchos
+        ):
+
+            self.tabla_horario_docente.heading(
+                columna,
+                text=titulo
+            )
+
+            self.tabla_horario_docente.column(
+                columna,
+                width=ancho,
+                minwidth=50,
+                anchor="center"
+            )
+
+        barra = ttk.Scrollbar(
+            marco_horario,
+            orient="vertical",
+            command=self.tabla_horario_docente.yview
+        )
+
+        self.tabla_horario_docente.configure(
+            yscrollcommand=barra.set
+        )
+
+        barra.pack(
+            side="right",
+            fill="y"
+        )
+
+        self.tabla_horario_docente.pack(
+            side="left",
+            fill="both",
+            expand=True
+        )
+
+
+        self._refrescar_horario_docente()
+
+    def _refrescar_horario_docente(self):
+
+        try:
+
+            if not self._tiene_permiso(
+                "consultar_horario"
+            ):
+                raise PermissionError(
+                    "No tienes permisos para consultar horarios."
+                )
+
+            datos = self.repo.cargar()
+
+            docente_id = self.docente_id_actual
+
+            docente = next(
+                (
+                    registro
+                    for registro in datos["docentes"]
+                    if registro["id"] == docente_id
+                ),
+                None
+            )
+
+            if docente is None:
+                raise ValueError(
+                    "No existe un docente asociado a tu usuario."
+                )
+
+            self.lbl_nombre_docente.config(
+                text=f"Docente: {docente['nombre']}"
+            )
+
+            materias = {
+                materia["codigo"]: materia["nombre"]
+                for materia in datos["materias"]
+            }
+
+            materias_asignadas = []
+
+            if self._tiene_permiso(
+                "consultar_materias_asignadas"
+            ):
+
+                for asignacion in datos["asignaciones"]:
+
+                    if asignacion["docente_id"] == docente_id:
+
+                        codigo = asignacion["materia_codigo"]
+
+                        materias_asignadas.append(
+                            f"{codigo} - "
+                            f"{materias.get(codigo, codigo)}"
+                        )
+
+            self.lbl_materias_docente.config(
+                text=(
+                    "\n".join(materias_asignadas)
+                    if materias_asignadas
+                    else "No hay materias disponibles."
+                )
+            )
+
+            for elemento in (
+                self.tabla_horario_docente.get_children()
+            ):
+
+                self.tabla_horario_docente.delete(
+                    elemento
+                )
+
+            horarios = (
+                self.servicio_horario_docente
+                .consultar_por_docente(docente_id)
+            )
+
+            orden_dias = {
+                "lunes": 0,
+                "martes": 1,
+                "miércoles": 2,
+                "jueves": 3,
+                "viernes": 4,
+                "sábado": 5,
+                "domingo": 6
+            }
+
+            horarios.sort(
+                key=lambda horario: (
+                    orden_dias.get(
+                        horario["dia"].strip().lower(),
+                        99
+                    ),
+                    horario["hora_inicio"]
+                )
+            )
+
+            for horario in horarios:
+
+                codigo_materia = horario["materia_codigo"]
+
+                self.tabla_horario_docente.insert(
+                    "",
+                    "end",
+                    values=(
+                        horario["dia"],
+                        materias.get(
+                            codigo_materia,
+                            codigo_materia
+                        ),
+                        horario["curso_codigo"],
+                        horario["aula_codigo"],
+                        horario["hora_inicio"],
+                        horario["hora_fin"]
+                    )
+                )
+
+            self.lbl_estado_horario.config(
+                text=(
+                    f"Total de clases asignadas: {len(horarios)}"
+                    if horarios
+                    else "Todavía no tienes horarios asignados."
+                )
+            )
+
+        except (
+            ValueError,
+            PermissionError,
+            RuntimeError,
+            OSError
+        ) as error:
+
+            for elemento in self.tabla_horario_docente.get_children():
+                self.tabla_horario_docente.delete(elemento)
+
+            self.lbl_nombre_docente.config(text="")
+            self.lbl_materias_docente.config(text="")
+            self.lbl_estado_horario.config(
+                text="No se pudo consultar el horario."
+            )
+
+            messagebox.showerror(
+                "Error de consulta",
+                str(error)
+            )
 
 
     def _tab_docentes(self):
@@ -848,6 +1135,9 @@ class App:
             if hasattr(self, "tabla_aulas"):
                 self._refrescar_aulas()
                 self._limpiar_aula()
+
+            if hasattr(self, "horarios_ui"):
+                self.horarios_ui.refrescar()
 
             return True
 

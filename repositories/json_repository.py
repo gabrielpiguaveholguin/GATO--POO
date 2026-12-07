@@ -15,6 +15,7 @@ class RepositorioJSON(RepositorioAcademico):
         "configuracion": "configuracion.json",
         "usuarios": "usuarios.json",
         "aulas": "aulas.json",
+        "horarios": "horarios.json",
     }
 
     def __init__(self, directorio="data", archivo_antiguo="datos.json"):
@@ -105,6 +106,7 @@ class RepositorioJSON(RepositorioAcademico):
             "configuracion": datos.get("configuracion", {}),
             "usuarios": datos.get("usuarios", []),
             "aulas": datos.get("aulas", []),
+            "horarios": datos.get("horarios", []),
         }
 
     def guardar(self, datos):
