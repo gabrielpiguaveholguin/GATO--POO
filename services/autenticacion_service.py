@@ -216,6 +216,9 @@ class AutenticacionService:
             if not AutenticacionService.validar_usuario(registro):
                 continue
 
+            if not registro.get("activo", True):
+                continue
+
             nombre_guardado = (
                 registro["usuario"].strip().casefold()
             )
