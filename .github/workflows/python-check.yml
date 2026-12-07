@@ -22,5 +22,8 @@ jobs:
       - name: Comprobar sintaxis Python
         run: python -m compileall -q .
 
+      - name: Ejecutar pruebas unitarias
+        run: python -m unittest discover -s tests -q
+
       - name: Mostrar resultado
         run: echo "Verificacion de GATO completada"

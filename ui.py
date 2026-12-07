@@ -14,6 +14,9 @@ from services.horario_service import HorarioService
 from auditoria_ui import crear_pestana_auditoria
 from horarios_ui import HorariosUI
 from usuarios_ui import UsuariosFrame
+from respaldo_ui import RespaldoFrame
+from services.respaldo_service import RespaldoService
+from pathlib import Path
 
 class VentanaLogin:
 
@@ -165,6 +168,13 @@ class App:
                 self.auditoria,
                 self.usuario_actual
             )
+
+            if self._tiene_permiso("gestionar_configuracion"):
+                try:
+                    servicio = RespaldoService(self.repo, Path.home() / "GATO-Respaldos")
+                    self.tabs.add(RespaldoFrame(self.tabs, servicio, self.usuario_actual), text="Respaldos")
+                except (ValueError, OSError) as error:
+                    messagebox.showwarning("Respaldos", str(error), parent=root)
 
         elif self._tiene_permiso('consultar_horario'):
 

@@ -1,14 +1,11 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
-from services.planificacion_automatica_service import PlanificacionAutomaticaService
-from services.autenticacion_service import AutenticacionService
+from services.planificacion_facade import PlanificacionFacade
 
 
 def abrir_planificacion(parent, repo, usuario, guardar):
-    if not AutenticacionService.tiene_permiso(usuario, 'gestionar_horarios'):
-        raise PermissionError('No tienes permisos.')
-    datos = repo.cargar()
-    servicio = PlanificacionAutomaticaService(repo)
+    servicio = PlanificacionFacade(repo, usuario, guardar)
+    datos = servicio.consultar()
     ventana = tk.Toplevel(parent)
     ventana.title('Planificación automática')
     ventana.geometry('850x600')
@@ -30,6 +27,10 @@ def abrir_planificacion(parent, repo, usuario, guardar):
         campos[nombre] = campo
     campos['Sesiones adicionales'].insert(0, '2')
     campos['Minutos por sesión'].insert(0, '60')
+    ttk.Label(formulario, text='Estrategia').grid(row=4, column=0, sticky='w')
+    estrategia = ttk.Combobox(formulario, values=list(servicio.ESTRATEGIAS), state='readonly')
+    estrategia.grid(row=4, column=1, sticky='ew')
+    estrategia.current(0)
     lista = tk.Listbox(ventana, height=5)
     lista.pack(fill='x', padx=10)
     salida = tk.Text(ventana, height=12, wrap='word', state='disabled')
@@ -41,6 +42,7 @@ def abrir_planificacion(parent, repo, usuario, guardar):
         propuesta = None
         boton_guardar.configure(state='disabled')
         mostrar('Genera una nueva vista previa.')
+    estrategia.bind("<<ComboboxSelected>>", lambda evento: invalidar())
     def agregar():
         try:
             a = asignaciones[campos['Docente | materia'].get()]
@@ -61,7 +63,7 @@ def abrir_planificacion(parent, repo, usuario, guardar):
         nonlocal propuesta
         invalidar()
         try:
-            propuesta = servicio.generar(solicitudes)
+            propuesta = servicio.generar(solicitudes, estrategia.get())
             _, _, nuevos, faltantes = propuesta
             lineas = [f'Generados: {len(nuevos)} | Sin asignar: {len(faltantes)}']
             lineas += [f"{h['dia']} {h['hora_inicio']}-{h['hora_fin']} | {h['curso_codigo']} | {h['materia_codigo']} | {h['docente_id']} | {h['aula_codigo']}" for h in nuevos]
@@ -77,7 +79,7 @@ def abrir_planificacion(parent, repo, usuario, guardar):
         if not messagebox.askyesno('Confirmar', '¿Guardar todas las sesiones propuestas?', parent=ventana):
             return
         try:
-            if guardar(servicio.confirmar(propuesta[0], propuesta[1])):
+            if servicio.confirmar(propuesta):
                 ventana.destroy()
         except (ValueError, RuntimeError, OSError) as e:
             messagebox.showerror('Error', str(e), parent=ventana)

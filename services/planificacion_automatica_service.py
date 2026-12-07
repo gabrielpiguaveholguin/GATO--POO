@@ -1,4 +1,6 @@
 from copy import deepcopy
+from repositories.interfaces import RepositorioAcademico
+from services.estrategias_planificacion import PrimeraDisponibilidad
 from services.conflicto_service import ConflictoService as C
 from services.horario_service import HorarioService
 from services.validacion_service import ValidacionService
@@ -7,8 +9,9 @@ from services.validacion_service import ValidacionService
 class PlanificacionAutomaticaService:
     """Propone sesiones adicionales sin escribir en el repositorio."""
 
-    def __init__(self, repo):
+    def __init__(self, repo: RepositorioAcademico, estrategia=None):
         self.repo = repo
+        self.estrategia = estrategia if estrategia is not None else PrimeraDisponibilidad()
         self.horarios = HorarioService(repo)
 
     def generar(self, solicitudes, paso=30):
@@ -50,7 +53,7 @@ class PlanificacionAutomaticaService:
             return f'{m // 60:02d}:{m % 60:02d}'
         for docente, materia, curso, duracion, alumnos, aulas in pendientes:
             elegido = None
-            for dia in dias:
+            for dia in self.estrategia.ordenar_dias(dias, datos['horarios'], curso):
                 for minuto in range(inicio, fin - duracion + 1, paso):
                     for aula in aulas:
                         h = self.horarios.preparar_horario(docente, materia, curso, aula['codigo'], dia, hora(minuto), hora(minuto + duracion))

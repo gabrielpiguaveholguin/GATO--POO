@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from functools import singledispatchmethod
 import hashlib
 import json
 
@@ -237,6 +238,16 @@ class Curso:
         self.paralelo = paralelo
         self.cantidad_estudiantes = cantidad_estudiantes
 
+    @property
+    def cantidad_estudiantes(self):
+        return self._cantidad_estudiantes
+
+    @cantidad_estudiantes.setter
+    def cantidad_estudiantes(self, valor):
+        if valor is not None and (type(valor) is not int or valor <= 0):
+            raise ValueError("La cantidad de estudiantes debe ser un entero mayor que cero.")
+        self._cantidad_estudiantes = valor
+
     def describir(self):
 
         cantidad = (
@@ -283,6 +294,30 @@ class Aula:
         self.nombre = nombre
         self.capacidad = capacidad
         self.tipo_aula = tipo
+
+    @property
+    def capacidad(self):
+        return self._capacidad
+
+    @capacidad.setter
+    def capacidad(self, valor):
+        if type(valor) is not int or valor <= 0:
+            raise ValueError("Capacidad inválida.")
+        self._capacidad = valor
+
+    @singledispatchmethod
+    def admite(self, cantidad):
+        raise ValueError("Cantidad de estudiantes inválida.")
+
+    @admite.register(int)
+    def _(self, cantidad):
+        if type(cantidad) is not int or cantidad <= 0:
+            raise ValueError("Cantidad de estudiantes inválida.")
+        return cantidad <= self.capacidad
+
+    @admite.register(Curso)
+    def _(self, curso):
+        return self.admite(curso.cantidad_estudiantes)
 
     def describir(self):
         return (f"Aula {self.codigo} - {self.nombre} | "
