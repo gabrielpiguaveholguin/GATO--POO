@@ -13,6 +13,7 @@ from services.auditoria_service import AuditoriaService
 from services.horario_service import HorarioService
 from auditoria_ui import crear_pestana_auditoria
 from horarios_ui import HorariosUI
+from usuarios_ui import UsuariosFrame
 
 class VentanaLogin:
 
@@ -93,7 +94,8 @@ class App:
             'GATO - Gestión Académica de Tiempos y Organización'
         )
 
-        root.geometry('760x540')
+        root.geometry('1000x600')
+        root.minsize(850, 540)
 
         ttk.Label(
             root,
@@ -143,8 +145,25 @@ class App:
 
             self._tab_listado()
 
+            if self._tiene_permiso("gestionar_usuarios"):
+
+                self.usuarios_ui = UsuariosFrame(
+                    self.tabs,
+                    self.repo,
+                    self.usuario_actual,
+                    self.auditoria,
+                    al_actualizar=self._sincronizar_usuarios
+                )
+
+                self.tabs.add(
+                    self.usuarios_ui,
+                    text="Usuarios"
+                )
+
             crear_pestana_auditoria(
-                self.tabs, self.auditoria, self.usuario_actual
+                self.tabs,
+                self.auditoria,
+                self.usuario_actual
             )
 
         elif self._tiene_permiso('consultar_horario'):
@@ -1108,25 +1127,39 @@ class App:
                 str(error)
             )
 
+    def _sincronizar_usuarios(self):
+        self.datos["usuarios"] = (
+            self.repo.cargar_usuarios()
+        )
 
     def _guardar_nuevos_datos(self, nuevos_datos):
 
         try:
+            antes = self.repo.cargar()
+
+            nuevos_datos = deepcopy(nuevos_datos)
+
+            # Conservar los usuarios actuales del repositorio.
+            nuevos_datos["usuarios"] = deepcopy(
+                antes.get("usuarios", [])
+            )
+
             ValidacionService.validar_datos(nuevos_datos)
 
-            antes = self.datos
             self.repo.guardar(nuevos_datos)
             self.datos = nuevos_datos
 
             try:
                 self.auditoria.registrar_cambios(
-                    self.usuario_actual['usuario'],
-                    antes, nuevos_datos
+                    self.usuario_actual["usuario"],
+                    antes,
+                    nuevos_datos
                 )
-            except (ValueError, OSError) as error:
+
+            except (ValueError, OSError, RuntimeError) as error:
                 messagebox.showwarning(
-                    'Auditoría',
-                    f'Datos guardados, pero historial incompleto: {error}'
+                    "Auditoría",
+                    f"Datos guardados, pero historial incompleto: {error}"
                 )
 
             self._actualizar_materias_docente()
@@ -1139,13 +1172,30 @@ class App:
             if hasattr(self, "horarios_ui"):
                 self.horarios_ui.refrescar()
 
+            if hasattr(self, "usuarios_ui"):
+                try:
+                    self.usuarios_ui._actualizar()
+
+                except (
+                    ValueError,
+                    RuntimeError,
+                    OSError,
+                    PermissionError
+                ) as error:
+                    messagebox.showwarning(
+                        "Usuarios",
+                        f"Datos guardados, pero no se pudo "
+                        f"actualizar la interfaz: {error}"
+                    )
+
             return True
 
         except (ValueError, RuntimeError, OSError) as error:
             messagebox.showerror(
-                'Error al guardar',
+                "Error al guardar",
                 str(error)
             )
+
             return False
         
     def _registrar_aula(self):

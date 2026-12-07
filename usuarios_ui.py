@@ -6,9 +6,10 @@ from services.gestion_usuarios_service import GestionUsuarios
 
 
 class UsuariosFrame(ttk.Frame):
-    def __init__(self, parent, repositorio, usuario_actual, auditoria=None):
+    def __init__(self, parent, repositorio, usuario_actual, auditoria=None, al_actualizar=None):
         super().__init__(parent, padding=16)
         self.repositorio = repositorio
+        self.al_actualizar = al_actualizar
         self.gestion = GestionUsuarios(repositorio, usuario_actual, auditoria)
         # Comprobar el acceso antes de mostrar el formulario.
         usuarios = self.gestion.listar_usuarios()
@@ -98,6 +99,9 @@ class UsuariosFrame(ttk.Frame):
         usuarios = self.gestion.listar_usuarios()
         self._cargar_docentes()
         self._mostrar(usuarios)
+
+        if callable(self.al_actualizar):
+            self.al_actualizar()
 
     def _seleccionado(self):
         seleccion = self.lista.selection()
