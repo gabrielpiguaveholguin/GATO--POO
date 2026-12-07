@@ -1,6 +1,7 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
 
+from planificacion_automatica_ui import abrir_planificacion
 from services.horario_service import HorarioService
 from services.autenticacion_service import AutenticacionService
 
@@ -152,6 +153,8 @@ class HorariosUI:
             text="Actualizar",
             command=self.refrescar
         ).pack(side="left", padx=4)
+
+        ttk.Button(botones, text="Generar automáticamente", command=self._abrir_automatica).pack(side="left", padx=4)
 
         contenedor = ttk.Frame(self.frame)
         contenedor.pack(fill="both", expand=True)
@@ -499,5 +502,13 @@ class HorariosUI:
                 "Error de eliminación",
                 str(error),
                 parent=self.frame
-            )
+            )   
+
+
             
+    def _abrir_automatica(self):
+        try:
+            self._verificar_permiso()
+            abrir_planificacion(self.frame, self.repo, self.usuario_actual, self.guardar_datos)
+        except (ValueError, PermissionError, RuntimeError, OSError) as error:
+            messagebox.showerror("Planificación automática", str(error), parent=self.frame)
