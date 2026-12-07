@@ -503,6 +503,9 @@ class HorariosUI:
                 str(error),
                 parent=self.frame
             )   
+
+
+            
     def _abrir_automatica(self):
         try:
             self._verificar_permiso()
