@@ -1,4 +1,5 @@
 from services.conflicto_service import ConflictoService
+from services.configuracion_service import ConfiguracionService
 
 class ValidacionService:
     """
@@ -52,6 +53,9 @@ class ValidacionService:
             raise ValueError(
                 "La configuración institucional debe ser un diccionario."
             )
+
+        if "horarios" in configuracion:
+            ConfiguracionService.validar(configuracion["horarios"])        
 
         ValidacionService._validar_docentes(datos)
 
