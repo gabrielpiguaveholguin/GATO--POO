@@ -55,7 +55,7 @@ class ValidacionService:
             )
 
         if "horarios" in configuracion:
-            ConfiguracionService.validar(configuracion["horarios"])        
+            ConfiguracionService.validar(configuracion["horarios"])
 
         ValidacionService._validar_docentes(datos)
 
@@ -225,7 +225,7 @@ class ValidacionService:
                 )
 
             codigos.add(codigo_normalizado)
-            
+
     @staticmethod
     def _validar_aulas(datos):
         codigos = set()
