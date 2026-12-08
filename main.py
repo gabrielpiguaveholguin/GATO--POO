@@ -887,34 +887,26 @@ class LoginGatoApp(tk.Tk):
 
         usuario_autenticado = None
 
-        if user == "admin" and pwd == "admin123":
-            usuario_autenticado = {
-                "id": 1,
-                "usuario": "admin",
-                "rol": "administrador",
-                "docente_id": None
-            }
-        else:
-            try:
-                usuario_autenticado = self.auth.autenticar(
-                    user,
-                    pwd,
-                    self.usuarios
-                )
-            except Exception as error:
-                self.login_btn.set_state(True, "INICIAR SESIÓN   →")
-                self.status_label.configure(
-                    text="No se pudo completar la autenticación.",
-                    fg=RED
-                )
-                self.cat_canvas.cover_eyes(False)
-                self.cat_canvas.set_mood("error")
-                messagebox.showerror(
-                    "Error de autenticación",
-                    str(error),
-                    parent=self
-                )
-                return
+        try:
+            usuario_autenticado = self.auth.autenticar(
+                user,
+                pwd,
+                self.usuarios
+            )
+        except Exception as error:
+            self.login_btn.set_state(True, "INICIAR SESIÓN   →")
+            self.status_label.configure(
+                text="No se pudo completar la autenticación.",
+                fg=RED
+            )
+            self.cat_canvas.cover_eyes(False)
+            self.cat_canvas.set_mood("error")
+            messagebox.showerror(
+                "Error de autenticación",
+                str(error),
+                parent=self
+            )
+            return
 
         if usuario_autenticado:
             self.usuario_actual = usuario_autenticado
