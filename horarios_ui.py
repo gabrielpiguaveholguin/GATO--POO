@@ -1,6 +1,8 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
 
+
+from services.configuracion_service import ConfiguracionService
 from planificacion_automatica_ui import abrir_planificacion
 from services.horario_service import HorarioService
 from services.autenticacion_service import AutenticacionService
@@ -246,8 +248,10 @@ class HorariosUI:
                 for aula in self.datos["aulas"]
             ]
 
-            configuracion = self.datos.get(
-                "configuracion", {}
+            configuracion = (
+                ConfiguracionService.obtener_configuracion(
+                    self.datos
+                )
             )
 
             self.campos["dia"]["values"] = (
