@@ -80,3 +80,12 @@ class ConfiguracionService:
         nuevos = deepcopy(datos)
         nuevos['configuracion']['horarios'] = deepcopy(c)
         return nuevos
+
+    @staticmethod
+    def obtener_configuracion(datos):
+        configuracion = datos.get("configuracion", {})
+
+        return configuracion.get(
+            "horarios",
+            configuracion
+        )

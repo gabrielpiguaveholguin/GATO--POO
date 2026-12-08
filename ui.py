@@ -2,6 +2,8 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 from copy import deepcopy
 
+
+from configuracion_ui import ConfiguracionTab
 from modelos import Docente, Curso, Materia, Persona
 from services.validacion_service import ValidacionService
 from services.autenticacion_service import AutenticacionService
@@ -137,6 +139,11 @@ class App:
             self._tab_materias()
             if self._tiene_permiso("gestionar_aulas"):
                 self._tab_aulas()
+
+
+            if self._tiene_permiso("gestionar_configuracion"):
+                self.configuracion_ui = ConfiguracionTab(self)
+
 
             if self._tiene_permiso("gestionar_horarios"):
                 self.horarios_ui = HorariosUI(

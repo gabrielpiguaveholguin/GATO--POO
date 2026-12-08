@@ -1,0 +1,22 @@
+{
+    "ultimo_id_docente": 0,
+    "horarios": {
+        "periodo": "2026-2",
+        "dias": [
+            "Lunes",
+            "Martes",
+            "Miércoles",
+            "Jueves",
+            "Viernes"
+        ],
+        "inicio": "07:00",
+        "fin": "18:00",
+        "duracion": 60,
+        "recesos": [
+            {
+                "inicio": "12:00",
+                "fin": "13:00"
+            }
+        ]
+    }
+}

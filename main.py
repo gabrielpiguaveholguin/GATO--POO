@@ -2,6 +2,8 @@ import math
 import tkinter as tk
 from tkinter import messagebox
 
+
+from services.inicializacion_service import InicializacionService
 from repositories.json_repository import RepositorioJSON
 from services.autenticacion_service import AutenticacionService
 from services.usuario_service import UsuarioService
@@ -853,9 +855,17 @@ class LoginGatoApp(tk.Tk):
             self.cat_canvas.set_look_position(410, 410)
 
     def on_mouse_move(self, event):
-        x = event.x_root - self.cat_canvas.winfo_rootx()
-        y = event.y_root - self.cat_canvas.winfo_rooty()
-        self.cat_canvas.set_look_position(x, y)
+        try:
+            if not self.cat_canvas.winfo_exists():
+                return
+
+            x = event.x_root - self.cat_canvas.winfo_rootx()
+            y = event.y_root - self.cat_canvas.winfo_rooty()
+
+            self.cat_canvas.set_look_position(x, y)
+
+        except tk.TclError:
+            return
 
     # =================================================
     # AUTENTICACIÓN
@@ -932,9 +942,28 @@ class LoginGatoApp(tk.Tk):
             self.pass_entry.focus_set()
 
     def _abrir_panel_principal(self):
-        self.destroy()
-        self.on_success(self.usuario_actual)
+        self.unbind("<Motion>")
 
+        for tarea in self.cat_canvas.tk.call("after", "info"):
+            informacion = self.cat_canvas.tk.call(
+                "after", "info", tarea
+            )
+
+            comando = str(informacion[0])
+
+            if comando.endswith((
+                "smooth_tracking_loop",
+                "animate_stars",
+                "blink_animation",
+                "open_eyes"
+            )):
+                self.cat_canvas.after_cancel(tarea)
+
+        usuario = self.usuario_actual
+        callback = self.on_success
+
+        self.destroy()
+        callback(usuario)
 
 # =====================================================
 # FUNCIÓN PRINCIPAL
@@ -942,6 +971,9 @@ class LoginGatoApp(tk.Tk):
 
 def main():
     repo = RepositorioJSON("data")
+
+    InicializacionService(repo).inicializar()
+
     usuario_service = UsuarioService(repo)
     usuarios = usuario_service.obtener_usuarios()
     auth = AutenticacionService

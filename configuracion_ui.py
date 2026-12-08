@@ -8,7 +8,7 @@ class ConfiguracionTab(ttk.Frame):
         super().__init__(app.tabs, padding=10)
         self.app = app
         app.tabs.add(self, text='Configuración')
-        c = app.datos['configuracion'].get('horarios', {})
+        c = ConfiguracionService.obtener_configuracion(app.datos)
         self.campos = {}
         valores = [('periodo', 'Período (AAAA-1/2)', '2026-2'),
                 ('inicio', 'Inicio (HH:MM)', '07:00'),

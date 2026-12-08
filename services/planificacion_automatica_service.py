@@ -1,4 +1,5 @@
 from copy import deepcopy
+from services.configuracion_service import ConfiguracionService
 from repositories.interfaces import RepositorioAcademico
 from services.estrategias_planificacion import PrimeraDisponibilidad
 from services.conflicto_service import ConflictoService as C
@@ -17,7 +18,7 @@ class PlanificacionAutomaticaService:
     def generar(self, solicitudes, paso=30):
         base = self.repo.cargar()
         datos = deepcopy(base)
-        config = datos['configuracion']
+        config = ConfiguracionService.obtener_configuracion(datos)
         if not {'dias', 'inicio', 'fin'} <= config.keys():
             raise ValueError('La configuración institucional está incompleta.')
         C.validar_intervalo(config['inicio'], config['fin'])

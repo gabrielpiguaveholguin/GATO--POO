@@ -3,6 +3,8 @@ import uuid
 from copy import deepcopy
 from services.validacion_service import ValidacionService
 
+
+from services.configuracion_service import ConfiguracionService
 from services.horario_factory import CreadorHorarioAcademico
 from repositories.interfaces import RepositorioAcademico
 from services.conflicto_service import ConflictoService
@@ -110,7 +112,9 @@ class HorarioService:
 
         datos = self.repositorio.cargar()
 
-        configuracion = datos.get("configuracion", {})
+        configuracion = (
+            ConfiguracionService.obtener_configuracion(datos)
+        )
 
         campos_requeridos = {
             "dias",
