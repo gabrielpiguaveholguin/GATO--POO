@@ -1,4 +1,5 @@
 from copy import deepcopy
+from modelos import Persona
 
 from services.validacion_service import ValidacionService
 
@@ -56,6 +57,9 @@ class DocenteService:
 
         nombre = nombre.strip()
 
+        if not isinstance(identificacion, str):
+            raise ValueError("La cedula debe ser un texto de 10 digitos.")
+
         identificacion = identificacion.strip()
 
         if not nombre:
@@ -64,10 +68,10 @@ class DocenteService:
                 "El nombre del docente es obligatorio."
             )
 
-        if len(identificacion) < 3:
+        if not Persona.ident_valida(identificacion):
 
             raise ValueError(
-                "La identificación no es válida."
+                "La cédula ecuatoriana no es válida."
             )
 
         if not isinstance(materias, list) or not materias:

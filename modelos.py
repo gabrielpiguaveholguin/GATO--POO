@@ -176,7 +176,41 @@ class Persona(ABC):
     @staticmethod
     def ident_valida(ident):
 
-        return len(str(ident)) >= 3
+        if not isinstance(ident, str):
+            return False
+
+        ident = ident.strip()
+
+        if len(ident) != 10:
+            return False
+
+        if not ident.isascii() or not ident.isdigit():
+            return False
+
+        provincia = int(ident[:2])
+
+        if provincia not in range(1, 25) and provincia != 30:
+            return False
+
+        if int(ident[2]) > 5:
+            return False
+
+        suma = 0
+
+        for indice in range(9):
+            numero = int(ident[indice])
+
+            if indice % 2 == 0:
+                numero *= 2
+
+                if numero > 9:
+                    numero -= 9
+
+            suma += numero
+
+        verificador = (10 - suma % 10) % 10
+
+        return verificador == int(ident[9])
 
     @abstractmethod
     def describir(self):
