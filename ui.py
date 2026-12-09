@@ -193,7 +193,7 @@ class App:
 
             self._tab_docentes()
             self._tab_cursos()
-            self._tab_materias()
+            self._tab_catalogo_academico()
 
             if self._tiene_permiso("gestionar_aulas"):
                 self._tab_aulas()
@@ -975,6 +975,47 @@ class App:
     # GESTIÓN DE MATERIAS
     # ==========================================
 
+    def _tab_catalogo_academico(self):
+        """Integra el catálogo actual sin modificar los otros módulos."""
+        if not self._tiene_permiso("gestionar_materias"):
+            return
+
+        # Si este módulo falla, conservar las demás pestañas del sistema.
+        componentes_anteriores = set(self.tabs.winfo_children())
+        try:
+            from catalogo_academico_ui import CatalogoAcademicoUI
+
+            self.catalogo_academico = CatalogoAcademicoUI(
+                self.tabs, self
+            )
+            self.tabs.add(self.catalogo_academico, text="Materias")
+            self.tabs.bind(
+                "<<NotebookTabChanged>>",
+                lambda evento: self.catalogo_academico.refrescar(),
+                add="+"
+            )
+        except Exception as error:
+            # Limpiar únicamente los componentes nuevos del catálogo.
+            for componente in self.tabs.winfo_children():
+                if componente not in componentes_anteriores:
+                    componente.destroy()
+            self.catalogo_academico = None
+            panel = ttk.Frame(self.tabs, padding=20)
+            self.tabs.add(panel, text="Materias")
+            ttk.Label(
+                panel,
+                text="No se pudo iniciar el catálogo académico.",
+                font=("Segoe UI", 12, "bold")
+            ).pack(anchor="w", pady=(0, 8))
+            ttk.Label(
+                panel,
+                text=f"{type(error).__name__}: {error}",
+                wraplength=650,
+                justify="left"
+            ).pack(anchor="w")
+
+    # Se conserva el formulario anterior como referencia, pero el menú
+    # utiliza el catálogo para no omitir la gestión por carrera y facultad.
     def _tab_materias(self):
 
         f = ttk.Frame(self.tabs, padding=10)
