@@ -614,7 +614,7 @@ class App:
 
             messagebox.showwarning(
                 'Identificación inválida',
-                'La identificación debe tener al menos 3 caracteres.'
+                'Ingresa una cédula ecuatoriana válida de 10 dígitos.'
             )
 
             return
