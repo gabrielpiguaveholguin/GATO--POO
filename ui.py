@@ -1,3 +1,4 @@
+from tema_ui import aplicar_tema
 import tkinter as tk
 from tkinter import ttk, messagebox
 from copy import deepcopy
@@ -88,6 +89,7 @@ class App:
     def __init__(self, root, repo, usuario_actual):
 
         self.root = root
+        aplicar_tema(root)
         self.repo = repo
         self.auditoria = AuditoriaService(repo.directorio)
         self.usuario_actual = usuario_actual

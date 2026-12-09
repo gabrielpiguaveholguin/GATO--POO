@@ -1,0 +1,230 @@
+from tkinter import ttk
+
+# Paleta de colores de GATO
+FONDO = "#F1F5F9"
+SUPERFICIE = "#FFFFFF"
+NAVEGACION = "#0F172A"
+PRIMARIO = "#0F766E"
+PRIMARIO_HOVER = "#115E59"
+TEXTO = "#1E293B"
+TEXTO_SECUNDARIO = "#64748B"
+BORDE = "#CBD5E1"
+ERROR = "#DC2626"
+
+FUENTE = ("Segoe UI", 10)
+FUENTE_NEGRITA = ("Segoe UI", 10, "bold")
+FUENTE_NAVEGACION = ("Segoe UI", 10, "bold")
+
+PADDING_PESTANAS = (16, 15)
+
+
+def aplicar_tema(ventana):
+
+    ventana.configure(bg=FONDO)
+
+    # Estilo general
+    estilo = ttk.Style(ventana)
+    estilo.theme_use("clam")
+
+    estilo.configure(
+        ".",
+        font=FUENTE,
+        background=FONDO,
+        foreground=TEXTO
+    )
+
+    # Contenedores
+    estilo.configure(
+        "TFrame",
+        background=FONDO
+    )
+
+    estilo.configure(
+        "TLabel",
+        background=FONDO,
+        foreground=TEXTO,
+        font=FUENTE
+    )
+
+    # Encabezados
+    estilo.configure(
+        "Titulo.TLabel",
+        font=("Segoe UI", 22, "bold"),
+        foreground=NAVEGACION
+    )
+
+    estilo.configure(
+        "Subtitulo.TLabel",
+        font=FUENTE,
+        foreground=TEXTO_SECUNDARIO
+    )
+
+    # Botones
+    estilo.configure(
+        "TButton",
+        background=PRIMARIO,
+        foreground=SUPERFICIE,
+        font=FUENTE_NEGRITA,
+        padding=(12, 7),
+        borderwidth=0
+    )
+
+    estilo.map(
+        "TButton",
+        background=[
+            ("disabled", BORDE),
+            ("pressed", PRIMARIO_HOVER),
+            ("active", PRIMARIO_HOVER)
+        ],
+        foreground=[
+            ("disabled", TEXTO_SECUNDARIO),
+            ("!disabled", SUPERFICIE)
+        ]
+    )
+
+    # Campos de texto
+    estilo.configure(
+        "TEntry",
+        fieldbackground=SUPERFICIE,
+        foreground=TEXTO,
+        bordercolor=BORDE,
+        padding=7
+    )
+
+    # Listas desplegables
+    estilo.configure(
+        "TCombobox",
+        fieldbackground=SUPERFICIE,
+        foreground=TEXTO,
+        padding=6
+    )
+
+    estilo.map(
+        "TCombobox",
+        fieldbackground=[
+            ("readonly", SUPERFICIE)
+        ]
+    )
+
+    # Barra de navegación
+    estilo.configure(
+        "TNotebook",
+        background=NAVEGACION,
+        borderwidth=0,
+        tabmargins=(6, 6, 6, 6)
+    )
+
+    # Pestañas más amplias y centradas
+    estilo.configure(
+        "TNotebook.Tab",
+        background=NAVEGACION,
+        foreground="#CBD5E1",
+        font=FUENTE_NAVEGACION,
+        padding=PADDING_PESTANAS,
+        borderwidth=0,
+        expand=(0, 0, 0, 0),
+        lightcolor=NAVEGACION,
+        darkcolor=NAVEGACION,
+        bordercolor=NAVEGACION,
+        anchor="center"
+    )
+
+    # Mantener todas las pestañas alineadas
+    estilo.map(
+        "TNotebook.Tab",
+        padding=[
+            ("selected", PADDING_PESTANAS),
+            ("!selected", PADDING_PESTANAS)
+        ],
+        expand=[
+            ("selected", (0, 0, 0, 0)),
+            ("!selected", (0, 0, 0, 0))
+        ],
+        background=[
+            ("disabled", NAVEGACION),
+            ("selected", PRIMARIO),
+            ("active", "#334155"),
+            ("!selected", NAVEGACION)
+        ],
+        foreground=[
+            ("disabled", TEXTO_SECUNDARIO),
+            ("selected", SUPERFICIE),
+            ("active", SUPERFICIE),
+            ("!selected", "#CBD5E1")
+        ],
+        lightcolor=[
+            ("selected", PRIMARIO),
+            ("active", "#334155"),
+            ("!selected", NAVEGACION)
+        ],
+        darkcolor=[
+            ("selected", PRIMARIO),
+            ("active", "#334155"),
+            ("!selected", NAVEGACION)
+        ],
+        bordercolor=[
+            ("selected", PRIMARIO),
+            ("active", "#334155"),
+            ("!selected", NAVEGACION)
+        ]
+    )
+
+    # Marcos con título
+    estilo.configure(
+        "TLabelframe",
+        background=FONDO,
+        bordercolor=BORDE,
+        relief="solid"
+    )
+
+    estilo.configure(
+        "TLabelframe.Label",
+        background=FONDO,
+        foreground=NAVEGACION,
+        font=FUENTE_NEGRITA
+    )
+
+    # Tablas
+    estilo.configure(
+        "Treeview",
+        background=SUPERFICIE,
+        fieldbackground=SUPERFICIE,
+        foreground=TEXTO,
+        rowheight=30,
+        borderwidth=0,
+        font=FUENTE
+    )
+
+    estilo.configure(
+        "Treeview.Heading",
+        background=NAVEGACION,
+        foreground=SUPERFICIE,
+        font=FUENTE_NEGRITA,
+        padding=8
+    )
+
+    estilo.map(
+        "Treeview.Heading",
+        background=[
+            ("active", "#334155")
+        ]
+    )
+
+    estilo.map(
+        "Treeview",
+        background=[
+            ("selected", PRIMARIO)
+        ],
+        foreground=[
+            ("selected", SUPERFICIE)
+        ]
+    )
+
+    # Listas tradicionales de Tkinter
+    ventana.option_add("*Listbox.background", SUPERFICIE)
+    ventana.option_add("*Listbox.foreground", TEXTO)
+    ventana.option_add("*Listbox.selectBackground", PRIMARIO)
+    ventana.option_add("*Listbox.selectForeground", SUPERFICIE)
+    ventana.option_add("*Listbox.font", FUENTE)
+
+    return estilo
