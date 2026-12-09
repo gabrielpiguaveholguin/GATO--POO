@@ -1,4 +1,4 @@
-﻿from tkinter import ttk, messagebox, simpledialog
+from tkinter import ttk, messagebox, simpledialog
 
 from services.catalogo_academico_service import (
     CatalogoAcademicoService as Servicio
@@ -71,6 +71,13 @@ class CatalogoAcademicoUI(ttk.Frame):
             ttk.Button(
                 botones, text=texto, command=accion
             ).pack(side="left", padx=3)
+
+        ttk.Button(
+            botones,
+            text="Eliminar",
+            style="Peligro.TButton",
+            command=self.eliminar
+        ).pack(side="left", padx=3)
 
         columnas = ("codigo", "nombre", "facultad", "carrera")
 
@@ -204,24 +211,101 @@ class CatalogoAcademicoUI(ttk.Frame):
 
         if not seleccion:
             messagebox.showwarning(
-                "Seleccion", "Selecciona una materia."
+                "Seleccion", "Selecciona una materia de la tabla.",
+                parent=self
             )
             return
 
         codigo = seleccion[0]
+        facultad = self.facultad.get()
+        carrera = self.carrera.get()
+
+        if not facultad or not carrera:
+            messagebox.showwarning(
+                "Clasificacion",
+                "Selecciona la facultad y la carrera de destino.",
+                parent=self
+            )
+            return
+
+        if carrera not in Servicio.carreras(self.app.datos, facultad):
+            messagebox.showwarning(
+                "Clasificacion",
+                "La carrera no pertenece a la facultad.",
+                parent=self
+            )
+            return
+
+        materia = next(
+            (m for m in self.app.datos["materias"]
+             if m["codigo"] == codigo),
+            None
+        )
+
+        if materia is None:
+            messagebox.showwarning(
+                "Clasificacion", "La materia ya no existe.",
+                parent=self
+            )
+            self.refrescar()
+            return
+
+        if (materia.get("facultad"), materia.get("carrera")) == (facultad, carrera):
+            messagebox.showinfo(
+                "Sin cambios", "La materia ya tiene esa clasificacion.",
+                parent=self
+            )
+            return
+
+        if not messagebox.askyesno(
+            "Confirmar clasificacion",
+            f"Materia: {materia['nombre']}\n"
+            f"Facultad: {facultad}\nCarrera: {carrera}\n\n"
+            "Deseas guardar esta clasificacion?",
+            parent=self
+        ):
+            return
 
         if self.guardar(
-            Servicio.clasificar_materia,
-            codigo,
-            self.facultad.get(),
-            self.carrera.get()
+            Servicio.clasificar_materia, codigo, facultad, carrera
         ):
             messagebox.showinfo(
                 "Clasificacion",
-                "Materia clasificada correctamente."
+                "Materia clasificada correctamente.",
+                parent=self
+            )
+
+    def eliminar(self):
+        if not self.permitido():
+            return
+
+        seleccion = self.tabla.selection()
+
+        if not seleccion:
+            messagebox.showwarning(
+                "Seleccion", "Selecciona una materia de la tabla.",
+                parent=self
+            )
+            return
+
+        codigo = seleccion[0]
+        valores = self.tabla.item(codigo, "values")
+
+        if not messagebox.askyesno(
+            "Confirmar eliminacion",
+            f"Deseas eliminar {codigo} - {valores[1]}?",
+            parent=self
+        ):
+            return
+
+        if self.guardar(Servicio.eliminar_materia, codigo):
+            messagebox.showinfo(
+                "Eliminacion", "Materia eliminada correctamente.",
+                parent=self
             )
 
     def mostrar(self, materias):
+        seleccion = self.tabla.selection()
         self.tabla.delete(*self.tabla.get_children())
 
         for materia in materias:
@@ -235,6 +319,10 @@ class CatalogoAcademicoUI(ttk.Frame):
                     materia.get("carrera", "Sin clasificar")
                 )
             )
+
+        if seleccion and self.tabla.exists(seleccion[0]):
+            self.tabla.selection_set(seleccion[0])
+            self.tabla.focus(seleccion[0])
 
     def filtrar(self):
         self.mostrar(

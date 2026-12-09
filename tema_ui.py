@@ -260,4 +260,80 @@ def aplicar_tema(ventana):
     ventana.option_add("*Listbox.selectForeground", SUPERFICIE)
     ventana.option_add("*Listbox.font", FUENTE)
 
+
+    # Estilos adicionales de formularios
+
+    # Botones secundarios
+    estilo.configure(
+        "Secundario.TButton",
+        background="#E2E8F0",
+        foreground=NAVEGACION,
+        font=FUENTE_NEGRITA,
+        padding=(12, 7),
+        borderwidth=0
+    )
+
+    estilo.map(
+        "Secundario.TButton",
+        background=[
+            ("disabled", BORDE),
+            ("pressed", "#94A3B8"),
+            ("active", "#CBD5E1")
+        ],
+        foreground=[
+            ("disabled", TEXTO_SECUNDARIO),
+            ("!disabled", NAVEGACION)
+        ]
+    )
+
+    # Botones de eliminacion
+    estilo.configure(
+        "Peligro.TButton",
+        background="#B91C1C",
+        foreground=SUPERFICIE,
+        font=FUENTE_NEGRITA,
+        padding=(12, 7),
+        borderwidth=0
+    )
+
+    estilo.map(
+        "Peligro.TButton",
+        background=[
+            ("disabled", BORDE),
+            ("pressed", "#991B1B"),
+            ("active", "#991B1B")
+        ],
+        foreground=[
+            ("disabled", TEXTO_SECUNDARIO),
+            ("!disabled", SUPERFICIE)
+        ]
+    )
+
+    # Campos de entrada con foco visual
+    estilo.map(
+        "TEntry",
+        bordercolor=[
+            ("focus", PRIMARIO),
+            ("!focus", BORDE)
+        ],
+        fieldbackground=[
+            ("disabled", "#E2E8F0"),
+            ("readonly", "#F8FAFC"),
+            ("!disabled", SUPERFICIE)
+        ]
+    )
+
+    # Listas desplegables
+    estilo.map(
+        "TCombobox",
+        bordercolor=[
+            ("focus", PRIMARIO),
+            ("!focus", BORDE)
+        ],
+        fieldbackground=[
+            ("disabled", "#E2E8F0"),
+            ("readonly", SUPERFICIE)
+        ]
+    )
+
     return estilo

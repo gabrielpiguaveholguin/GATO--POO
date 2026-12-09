@@ -1,4 +1,4 @@
-﻿import unittest
+import unittest
 
 from services.catalogo_academico_service import (
     CatalogoAcademicoService as S
@@ -129,6 +129,42 @@ class TestCatalogoAcademico(unittest.TestCase):
         self.materia()
         self.assertEqual(self.datos["materias"], [])
         self.assertEqual(self.base["configuracion"], {})
+
+
+    def test_eliminar_materia(self):
+        datos = self.materia()
+        nuevos = S.eliminar_materia(datos, "SW01")
+        self.assertEqual(nuevos["materias"], [])
+        self.assertEqual(len(datos["materias"]), 1)
+
+    def test_eliminar_materia_inexistente(self):
+        with self.assertRaises(ValueError):
+            S.eliminar_materia(self.materia(), "NOEXISTE")
+
+    def test_eliminar_materia_asignada(self):
+        datos = self.materia()
+        datos["asignaciones"] = [{"materia_codigo": "SW01"}]
+        with self.assertRaises(ValueError):
+            S.eliminar_materia(datos, "SW01")
+
+    def test_eliminar_materia_con_horario(self):
+        datos = self.materia()
+        datos["horarios"] = [{"materia_codigo": "SW01"}]
+        with self.assertRaises(ValueError):
+            S.eliminar_materia(datos, "SW01")
+
+    def test_reclasificar_sin_duplicar(self):
+        datos = S.registrar_carrera(
+            self.materia(), "Informatica", "Redes"
+        )
+        nuevos = S.clasificar_materia(
+            datos, "SW01", "Informatica", "Redes"
+        )
+        self.assertEqual(len(nuevos["materias"]), 1)
+        self.assertEqual(nuevos["materias"][0]["codigo"], "SW01")
+        self.assertEqual(nuevos["materias"][0]["nombre"], "Programacion")
+        self.assertEqual(nuevos["materias"][0]["carrera"], "Redes")
+        self.assertEqual(datos["materias"][0]["carrera"], "Software")
 
 
 if __name__ == "__main__":

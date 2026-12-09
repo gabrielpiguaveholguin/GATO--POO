@@ -1,4 +1,4 @@
-﻿from copy import deepcopy
+from copy import deepcopy
 
 
 class CatalogoAcademicoService:
@@ -111,6 +111,30 @@ class CatalogoAcademicoService:
                 return nuevos
 
         raise ValueError("La materia no existe.")
+
+    @classmethod
+    def eliminar_materia(cls, datos, codigo):
+        codigo = cls._texto(codigo)
+        nuevos = deepcopy(datos)
+
+        materia = next(
+            (m for m in nuevos["materias"] if m["codigo"] == codigo),
+            None
+        )
+
+        if materia is None:
+            raise ValueError("La materia no existe.")
+
+        if any(a.get("materia_codigo") == codigo
+               for a in nuevos.get("asignaciones", [])):
+            raise ValueError("La materia esta asignada a un docente.")
+
+        if any(h.get("materia_codigo") == codigo
+               for h in nuevos.get("horarios", [])):
+            raise ValueError("La materia tiene horarios registrados.")
+
+        nuevos["materias"].remove(materia)
+        return nuevos
 
     @staticmethod
     def filtrar_materias(datos, facultad="", carrera=""):
