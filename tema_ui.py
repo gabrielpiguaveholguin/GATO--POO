@@ -10,6 +10,7 @@ TEXTO = "#1E293B"
 TEXTO_SECUNDARIO = "#64748B"
 BORDE = "#CBD5E1"
 ERROR = "#DC2626"
+FONDO_SESION = "#E6F3F1"
 
 FUENTE = ("Segoe UI", 10)
 FUENTE_NEGRITA = ("Segoe UI", 10, "bold")
@@ -46,17 +47,49 @@ def aplicar_tema(ventana):
         font=FUENTE
     )
 
-    # Encabezados
+    # Encabezado principal
+    estilo.configure(
+        "Encabezado.TFrame",
+        background=SUPERFICIE
+    )
+
+    estilo.configure(
+        "Acento.TFrame",
+        background=PRIMARIO
+    )
+
     estilo.configure(
         "Titulo.TLabel",
-        font=("Segoe UI", 22, "bold"),
+        background=SUPERFICIE,
+        font=("Segoe UI", 26, "bold"),
         foreground=NAVEGACION
     )
 
     estilo.configure(
         "Subtitulo.TLabel",
+        background=SUPERFICIE,
         font=FUENTE,
         foreground=TEXTO_SECUNDARIO
+    )
+
+    # Información de la sesión
+    estilo.configure(
+        "Sesion.TFrame",
+        background=FONDO_SESION
+    )
+
+    estilo.configure(
+        "Usuario.TLabel",
+        background=FONDO_SESION,
+        foreground=PRIMARIO,
+        font=("Segoe UI", 12, "bold")
+    )
+
+    estilo.configure(
+        "Rol.TLabel",
+        background=FONDO_SESION,
+        foreground=TEXTO,
+        font=FUENTE
     )
 
     # Botones
