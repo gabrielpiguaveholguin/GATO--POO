@@ -337,3 +337,19 @@ def aplicar_tema(ventana):
     )
 
     return estilo
+
+
+def ajustar_ventana(ventana, ancho, alto, minimo=None):
+    ancho_disponible = max(1, ventana.winfo_screenwidth() - 40)
+    alto_disponible = max(1, ventana.winfo_screenheight() - 100)
+
+    ancho = min(ancho, ancho_disponible)
+    alto = min(alto, alto_disponible)
+
+    if minimo is not None:
+        ventana.minsize(*minimo)
+        ancho = max(ancho, minimo[0])
+        alto = max(alto, minimo[1])
+
+    ventana.geometry(f"{ancho}x{alto}")
+    ventana.resizable(True, True)

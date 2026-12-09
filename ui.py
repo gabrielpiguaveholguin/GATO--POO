@@ -81,7 +81,7 @@ class VentanaLogin:
 
 class App:
 
-    def __init__(self, root, repo, usuario_actual):
+    def __init__(self, root, repo, usuario_actual, al_cerrar_sesion=None):
 
         self.root = root
         aplicar_tema(root)
@@ -97,8 +97,8 @@ class App:
             "GATO - Gestión Académica de Tiempos y Organización"
         )
 
-        root.geometry("1000x600")
-        root.minsize(850, 540)
+        from tema_ui import ajustar_ventana
+        ajustar_ventana(root, 1000, 600, (850, 540))
 
         # ==========================================
         # NUEVO ENCABEZADO PRINCIPAL
@@ -151,6 +151,15 @@ class App:
             style="Rol.TLabel"
         ).pack(pady=(3, 0))
 
+        if al_cerrar_sesion is not None:
+            ttk.Button(
+                sesion,
+                text="Cerrar sesion",
+                style="Secundario.TButton",
+                command=al_cerrar_sesion
+            ).pack(pady=(8, 0))
+
+
         # Información del sistema
         informacion = ttk.Frame(
             encabezado,
@@ -189,11 +198,18 @@ class App:
             pady=(0, 10)
         )
 
+        self._construir_menu(root)
+
+    def _construir_menu(self, root):
+
         if self._tiene_permiso("gestionar_docentes"):
 
             self._tab_docentes()
-            self._tab_cursos()
-            self._tab_catalogo_academico()
+            if self._tiene_permiso("gestionar_cursos"):
+                self._tab_cursos()
+
+            if self._tiene_permiso("gestionar_materias"):
+                self._tab_catalogo_academico()
 
             if self._tiene_permiso("gestionar_aulas"):
                 self._tab_aulas()
@@ -270,6 +286,17 @@ class App:
             root.destroy()
 
     def _tiene_permiso(self, permiso):
+
+        from services.sesion_ui_service import sesion_valida
+
+        try:
+            datos = self.repo.cargar()
+
+            if not sesion_valida(self.usuario_actual, datos):
+                return False
+
+        except (ValueError, RuntimeError, OSError):
+            return False
 
         return AutenticacionService.tiene_permiso(
             self.usuario_actual,
@@ -406,6 +433,18 @@ class App:
 
     def _refrescar_horario_docente(self):
 
+        if not hasattr(self, "tabla_horario_docente"):
+            return
+
+        # Limpiar informacion anterior antes de consultar.
+        for elemento in self.tabla_horario_docente.get_children():
+            self.tabla_horario_docente.delete(elemento)
+
+        self.lbl_nombre_docente.config(text="")
+        self.lbl_materias_docente.config(text="")
+        self.lbl_estado_horario.config(text="")
+
+
         try:
 
             if not self._tiene_permiso("consultar_horario"):
@@ -414,7 +453,7 @@ class App:
                 )
 
             datos = self.repo.cargar()
-            docente_id = self.docente_id_actual
+            docente_id = self.usuario_actual.get("docente_id")
 
             docente = next(
                 (
@@ -612,6 +651,10 @@ class App:
         self._actualizar_materias_docente()
 
     def _registrar_docente(self):
+
+        if not self._tiene_permiso("gestionar_docentes"):
+            return
+
 
         nombre = self.d_nombre.get().strip()
         identificacion = self.d_ident.get().strip()
@@ -1470,6 +1513,20 @@ class App:
         self.datos["usuarios"] = self.repo.cargar_usuarios()
 
     def _guardar_nuevos_datos(self, nuevos_datos):
+
+        permisos = (
+            "gestionar_docentes",
+            "gestionar_cursos",
+            "gestionar_materias",
+            "gestionar_aulas",
+            "gestionar_configuracion",
+            "gestionar_horarios"
+        )
+
+        if not any(self._tiene_permiso(p) for p in permisos):
+            return False
+
+
 
         try:
 
