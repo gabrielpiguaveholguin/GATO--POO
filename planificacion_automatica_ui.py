@@ -8,7 +8,8 @@ def abrir_planificacion(parent, repo, usuario, guardar):
     datos = servicio.consultar()
     ventana = tk.Toplevel(parent)
     ventana.title('Planificación automática')
-    ventana.geometry('850x600')
+    from tema_ui import ajustar_ventana
+    ajustar_ventana(ventana, 850, 600)
     ventana.transient(parent.winfo_toplevel())
     ventana.grab_set()
     solicitudes = []

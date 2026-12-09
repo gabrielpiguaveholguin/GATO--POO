@@ -1,4 +1,4 @@
-﻿import tkinter as tk
+import tkinter as tk
 from tkinter import ttk, messagebox
 
 from services.horario_grafico_service import (
@@ -14,8 +14,8 @@ class HorarioGraficoUI(tk.Toplevel):
 
         self.repo = repo
         self.title("GATO - Horario semanal")
-        self.geometry("1150x720")
-        self.minsize(750, 450)
+        from tema_ui import ajustar_ventana
+        ajustar_ventana(self, 1150, 720, (750, 450))
 
         principal = ttk.Frame(self, padding=12)
         principal.pack(fill="both", expand=True)
