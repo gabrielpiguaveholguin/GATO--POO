@@ -804,6 +804,7 @@ class App:
         ttk.Button(
             f,
             text="Actualizar cantidad de estudiantes",
+            style="Secundario.TButton",
             command=self._actualizar_cantidad_curso
         ).grid(
             row=6,
@@ -1186,6 +1187,13 @@ class App:
             ttk.Button(
                 botones,
                 text=texto,
+                style=(
+                    "Peligro.TButton"
+                    if texto == "Eliminar"
+                    else "Secundario.TButton"
+                    if texto in ("Actualizar", "Limpiar")
+                    else "TButton"
+                ),
                 command=accion
             ).pack(side="left", padx=5)
 
@@ -1250,6 +1258,7 @@ class App:
         ttk.Button(
             f,
             text="Eliminar seleccionado",
+            style="Peligro.TButton",
             command=self._eliminar
         ).pack(
             fill="x",
