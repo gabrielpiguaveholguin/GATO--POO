@@ -983,17 +983,7 @@ class App:
         # Si este módulo falla, conservar las demás pestañas del sistema.
         componentes_anteriores = set(self.tabs.winfo_children())
         try:
-            from catalogo_academico_ui import CatalogoAcademicoUI
-
-            self.catalogo_academico = CatalogoAcademicoUI(
-                self.tabs, self
-            )
-            self.tabs.add(self.catalogo_academico, text="Materias")
-            self.tabs.bind(
-                "<<NotebookTabChanged>>",
-                lambda evento: self.catalogo_academico.refrescar(),
-                add="+"
-            )
+            self._tab_materias()
         except Exception as error:
             # Limpiar únicamente los componentes nuevos del catálogo.
             for componente in self.tabs.winfo_children():
@@ -1014,9 +1004,27 @@ class App:
                 justify="left"
             ).pack(anchor="w")
 
+    def _tab_materias(self):
+        from catalogo_academico_ui import CatalogoAcademicoUI
+
+        self.catalogo_academico = CatalogoAcademicoUI(
+            self.tabs, self
+        )
+
+        self.tabs.add(
+            self.catalogo_academico,
+            text="Materias"
+        )
+
+        self.tabs.bind(
+            "<<NotebookTabChanged>>",
+            lambda evento: self.catalogo_academico.refrescar(),
+            add="+"
+        )
+
     # Se conserva el formulario anterior como referencia, pero el menú
     # utiliza el catálogo para no omitir la gestión por carrera y facultad.
-    def _tab_materias(self):
+    def _tab_materias_legacy(self):
 
         f = ttk.Frame(self.tabs, padding=10)
 

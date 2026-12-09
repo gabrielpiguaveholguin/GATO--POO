@@ -1,3 +1,4 @@
+from services.catalogo_academico_service import CatalogoAcademicoService
 from services.conflicto_service import ConflictoService
 from services.configuracion_service import ConfiguracionService
 
@@ -62,6 +63,7 @@ class ValidacionService:
         ValidacionService._validar_cursos(datos)
 
         ValidacionService._validar_materias(datos)
+        CatalogoAcademicoService.validar(datos)
 
         ValidacionService._validar_asignaciones(datos)
 

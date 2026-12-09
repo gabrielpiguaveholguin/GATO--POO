@@ -1,3 +1,4 @@
+from horario_grafico_ui import HorarioGraficoUI
 import tkinter as tk
 from tkinter import ttk, messagebox
 
@@ -158,6 +159,12 @@ class HorariosUI:
 
         ttk.Button(botones, text="Generar automáticamente", command=self._abrir_automatica).pack(side="left", padx=4)
 
+        ttk.Button(
+            botones,
+            text="Vista semanal",
+            command=self._abrir_vista_semanal
+        ).pack(side="left", padx=4)
+
         contenedor = ttk.Frame(self.frame)
         contenedor.pack(fill="both", expand=True)
 
@@ -279,6 +286,11 @@ class HorariosUI:
                         horario["hora_fin"]
                     )
                 )
+
+            ventana = getattr(self, "ventana_semanal", None)
+
+            if ventana is not None and ventana.winfo_exists():
+                ventana.refrescar()
 
         except (ValueError, RuntimeError, OSError) as error:
 
@@ -516,3 +528,24 @@ class HorariosUI:
             abrir_planificacion(self.frame, self.repo, self.usuario_actual, self.guardar_datos)
         except (ValueError, PermissionError, RuntimeError, OSError) as error:
             messagebox.showerror("Planificación automática", str(error), parent=self.frame)
+
+    def _abrir_vista_semanal(self):
+        try:
+            self._verificar_permiso()
+
+            ventana = getattr(self, "ventana_semanal", None)
+
+            if ventana is not None and ventana.winfo_exists():
+                ventana.refrescar()
+                ventana.lift()
+                ventana.focus_set()
+                return
+
+            self.ventana_semanal = HorarioGraficoUI(
+                self.frame, self.repo
+            )
+
+        except (ValueError, PermissionError, RuntimeError, OSError) as error:
+            messagebox.showerror(
+                "Vista semanal", str(error), parent=self.frame
+            )
