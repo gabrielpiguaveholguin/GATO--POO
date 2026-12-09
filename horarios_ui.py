@@ -549,4 +549,3 @@ class HorariosUI:
             messagebox.showerror(
                 "Vista semanal", str(error), parent=self.frame
             )
-
