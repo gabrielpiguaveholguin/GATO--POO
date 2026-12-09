@@ -970,54 +970,103 @@ class LoginGatoApp(tk.Tk):
 # =====================================================
 
 def main():
-    repo = RepositorioJSON("data")
+    from services.sesion_ui_service import sesion_valida
 
+    repo = RepositorioJSON("data")
     InicializacionService(repo).inicializar()
 
     usuario_service = UsuarioService(repo)
-    usuarios = usuario_service.obtener_usuarios()
     auth = AutenticacionService
+    auditoria = AuditoriaService(repo.directorio)
 
-    def abrir_sistema(usuario_actual):
+    while True:
+        sesion = {}
+
+        def recibir_usuario(usuario):
+            sesion["usuario"] = usuario
+
+        login = LoginGatoApp(
+            auth=auth,
+            usuarios=usuario_service.obtener_usuarios(),
+            on_success=recibir_usuario
+        )
+
+        login.mainloop()
+
+        usuario_actual = sesion.get("usuario")
+
+        if usuario_actual is None:
+            break
+
         root_app = tk.Tk()
-        App(
-            root_app,
-            repo,
-            usuario_actual
-        )
 
-        auditoria = AuditoriaService(
-            repo.directorio
-        )
+        if not sesion_valida(usuario_actual, repo.cargar()):
+            root_app.withdraw()
+
+            messagebox.showerror(
+                "Acceso denegado",
+                "Usuario inactivo o sin acceso autorizado.",
+                parent=root_app
+            )
+
+            root_app.destroy()
+            continue
 
         def registrar_sesion(accion):
             try:
                 auditoria.registrar(
                     usuario_actual["usuario"],
-                    "Autenticación",
+                    "Autenticacion",
                     accion
                 )
             except (ValueError, OSError) as error:
                 messagebox.showwarning(
-                    "Auditoría",
+                    "Auditoria",
                     str(error),
                     parent=root_app
                 )
 
-        def cerrar():
-            registrar_sesion("Cierre de sesión")
+        def cerrar_sesion():
+            if messagebox.askyesno(
+                "Cerrar sesion",
+                "Deseas cerrar la sesion actual?",
+                parent=root_app
+            ):
+                sesion["volver"] = True
+                registrar_sesion("Cierre de sesion")
+                root_app.destroy()
+
+        def cerrar_programa():
+            sesion["volver"] = False
+            registrar_sesion("Cierre de sesion")
             root_app.destroy()
 
-        registrar_sesion("Inicio de sesión")
-        root_app.protocol("WM_DELETE_WINDOW", cerrar)
+        App(
+            root_app,
+            repo,
+            usuario_actual,
+            al_cerrar_sesion=cerrar_sesion
+        )
+
+        try:
+            existe = root_app.winfo_exists()
+        except tk.TclError:
+            existe = False
+
+        if not existe:
+            continue
+
+        registrar_sesion("Inicio de sesion")
+
+        root_app.protocol("WM_DELETE_WINDOW", cerrar_programa)
         root_app.mainloop()
 
-    app = LoginGatoApp(
-        auth=auth,
-        usuarios=usuarios,
-        on_success=abrir_sistema
-    )
-    app.mainloop()
+        volver = sesion.get("volver", False)
+        sesion.clear()
+        usuario_actual = None
+
+        if not volver:
+            break
 
 
 if __name__ == "__main__":
