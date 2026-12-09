@@ -967,88 +967,22 @@ class App:
 
 
     def _tab_materias(self):
+        from catalogo_academico_ui import CatalogoAcademicoUI
 
-        f = ttk.Frame(self.tabs, padding=10)
-
-        self.tabs.add(f, text='Materias')
-
-        ttk.Label(
-            f,
-            text='Código de la materia:'
-        ).grid(row=0, column=0, sticky='w', pady=4)
-
-        self.m_codigo = ttk.Entry(f, width=30)
-
-        self.m_codigo.grid(
-            row=0,
-            column=1,
-            sticky='ew',
-            pady=4
+        self.catalogo_academico = CatalogoAcademicoUI(
+            self.tabs, self
         )
 
-        ttk.Label(
-            f,
-            text='Nombre de la materia:'
-        ).grid(row=1, column=0, sticky='w', pady=4)
-
-        self.m_nombre = ttk.Entry(f, width=30)
-
-        self.m_nombre.grid(
-            row=1,
-            column=1,
-            sticky='ew',
-            pady=4
+        self.tabs.add(
+            self.catalogo_academico,
+            text="Materias"
         )
 
-        ttk.Button(
-            f,
-            text='Registrar materia',
-            command=self._registrar_materia
-        ).grid(
-            row=2,
-            column=0,
-            columnspan=2,
-            sticky='ew',
-            pady=8
+        self.tabs.bind(
+            "<<NotebookTabChanged>>",
+            lambda evento: self.catalogo_academico.refrescar(),
+            add="+"
         )
-
-        f.columnconfigure(1, weight=1)
-
-    def _registrar_materia(self):
-
-        codigo = self.m_codigo.get().strip()
-        nombre = self.m_nombre.get().strip()
-
-        if not codigo or not nombre:
-
-            messagebox.showwarning(
-                'Datos incompletos',
-                'Debes completar el código y el nombre de la materia.'
-            )
-
-            return
-
-        materia = Materia(codigo, nombre)
-
-        nuevos_datos = deepcopy(self.datos)
-
-        nuevos_datos['materias'].append({
-            'codigo': materia.codigo,
-            'nombre': materia.nombre
-        })
-
-        if self._guardar_nuevos_datos(nuevos_datos):
-
-            self.m_codigo.delete(0, 'end')
-            self.m_nombre.delete(0, 'end')
-
-            messagebox.showinfo(
-                'Registro exitoso',
-                'Materia registrada correctamente.'
-            )
-
-        if not self._tiene_permiso("gestionar_materias"):
-            return
 
     def _tab_aulas(self):
         f = ttk.Frame(self.tabs, padding=15)
